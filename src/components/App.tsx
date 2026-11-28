@@ -5,6 +5,7 @@ import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { stageStore } from "@/stage/stage-store";
 import { DebugLine } from "./DebugLine";
+import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
 
 /** Playback speed from the page URL, e.g. `/?speed=10` for quick checks. */
@@ -50,7 +51,8 @@ export function App() {
       <header className="app-header">
         <h1>Socratic Whiteboard Tutor</h1>
         <span className="topic">{fakeSession.topic}</span>
-        <button type="button" onClick={playing ? stop : play}>
+        <VoiceControls />
+        <button type="button" className="secondary" onClick={playing ? stop : play}>
           {playing ? "Stop fake session" : "Play fake session"}
         </button>
       </header>
