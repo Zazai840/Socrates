@@ -1,6 +1,7 @@
 import type { MarkGapReply } from "@/contract";
 import { next, type LadderEvent } from "@/help-ladder";
 import { stageStore } from "@/stage/stage-store";
+import { board } from "@/whiteboard";
 import { createDispatcher } from "./dispatcher";
 import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
 
@@ -35,7 +36,7 @@ function newGapId(): MarkGapReply {
 export const dispatch = createDispatcher({
   set_goal: { to: "help ladder", handle: (args) => advance({ type: "set_goal", args }) },
   report_answer: { to: "help ladder", handle: (args) => advance({ type: "report_answer", args }) },
-  draw: { to: "renderer (placeholder)", handle: () => {} },
+  draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
   mark_gap: { to: "renderer (placeholder)", handle: newGapId },
   close_gap: { to: "renderer (placeholder)", handle: () => {} },
   show_choices: {

@@ -1,0 +1,148 @@
+/**
+ * Turns the laid-out board into Excalidraw elements, through Excalidraw's
+ * skeleton-to-elements helper so every arrow binds to its shapes.
+ *
+ * Element ids are stable across redraws (`<diagram>:<node>`, `<diagram>:<edge>`,
+ * plus `:label` for text inside a shape and `:caption` for an icon's label),
+ * and each element's hand-drawn wobble is seeded from its id, so redrawing the
+ * board leaves unchanged elements looking exactly the same. Draw-in pacing
+ * (#13) can diff the element lists by id.
+ *
+ * Excalidraw is passed in rather than imported, because it only loads in the
+ * browser.
+ */
+import type { convertToExcalidrawElements } from "@excalidraw/excalidraw";
+import type { PlacedDiagram, PlacedEdge, PlacedNode } from "./layout";
+import {
+  EMPHASIS_STROKE_WIDTH,
+  FILL,
+  FONT_FAMILY,
+  INK,
+  STROKE_WIDTH,
+  TEXT_COLOR,
+  TUTOR_INK,
+  strokeFor,
+} from "./look";
+
+type Convert = typeof convertToExcalidrawElements;
+type Skeleton = NonNullable<Parameters<Convert>[0]>[number];
+export type BoardElements = ReturnType<Convert>;
+
+/** A stable 31-bit seed from an id. */
+function seedOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 2 ** 31;
+}
+
+export const nodeElementId = (diagramId: string, nodeId: string) => `${diagramId}:${nodeId}`;
+export const edgeElementId = (diagramId: string, edgeId: string) => `${diagramId}:${edgeId}`;
+
+function nodeSkeletons(d: PlacedDiagram, placed: PlacedNode): Skeleton[] {
+  const { node, shape, inside, below } = placed;
+  const id = nodeElementId(d.id, node.id);
+  const tutor = d.author === "tutor";
+  const color = node.color ?? "neutral";
+  const isText = node.kind === "text";
+  const textColor = isText ? (color === "neutral" && tutor ? TUTOR_INK : TEXT_COLOR[color]) : INK;
+
+  const shapeSkeleton: Skeleton = {
+    type: shape.type,
+    id,
+    x: shape.x,
+    y: shape.y,
+    width: shape.w,
+    height: shape.h,
+    strokeColor: isText ? "transparent" : strokeFor(d.author),
+    backgroundColor: isText ? "transparent" : FILL[color],
+    fillStyle: "solid",
+    strokeWidth: node.emphasis ? EMPHASIS_STROKE_WIDTH : STROKE_WIDTH,
+    strokeStyle: tutor ? "dashed" : "solid",
+    roughness: 1,
+    roundness: shape.type === "rectangle" && !isText ? { type: 3 } : null,
+    seed: seedOf(id),
+    label: {
+      text: inside.text,
+      fontSize: inside.fontSize,
+      fontFamily: FONT_FAMILY,
+      strokeColor: textColor,
+    },
+  };
+  if (!below) return [shapeSkeleton];
+  return [
+    shapeSkeleton,
+    {
+      type: "text",
+      id: `${id}:caption`,
+      // Centre-aligned text is positioned by its top centre.
+      x: below.box.x + below.box.w / 2,
+      y: below.box.y,
+      text: below.text,
+      fontSize: below.fontSize,
+      fontFamily: FONT_FAMILY,
+      textAlign: "center",
+      strokeColor: INK,
+    },
+  ];
+}
+
+function edgeSkeleton(d: PlacedDiagram, placed: PlacedEdge): Skeleton {
+  const { edge, points, label } = placed;
+  const id = edgeElementId(d.id, edge.id);
+  const [first] = points;
+  return {
+    type: "arrow",
+    id,
+    x: first.x,
+    y: first.y,
+    points: points.map((p) => [p.x - first.x, p.y - first.y] as const) as never,
+    strokeColor: strokeFor(d.author),
+    strokeWidth: STROKE_WIDTH,
+    strokeStyle: edge.style,
+    roughness: 1,
+    roundness: points.length > 2 ? { type: 2 } : null,
+    seed: seedOf(id),
+    endArrowhead: "arrow",
+    start: { id: nodeElementId(d.id, edge.from) },
+    end: { id: nodeElementId(d.id, edge.to) },
+    label: label && {
+      text: label.text,
+      fontSize: label.fontSize,
+      fontFamily: FONT_FAMILY,
+      strokeColor: INK,
+    },
+  };
+}
+
+export function toSkeletons(diagrams: PlacedDiagram[]): Skeleton[] {
+  return diagrams.flatMap((d) => [
+    ...d.nodes.flatMap((n) => nodeSkeletons(d, n)),
+    ...d.edges.map((e) => edgeSkeleton(d, e)),
+  ]);
+}
+
+/** Give text bound inside a shape or arrow a stable id: `<container id>:label`. */
+function stabiliseBoundTextIds(elements: BoardElements): BoardElements {
+  const renamed = new Map<string, string>();
+  for (const el of elements) {
+    if (el.type === "text" && el.containerId) {
+      const id = `${el.containerId}:label`;
+      renamed.set(el.id, id);
+      Object.assign(el, { id });
+    }
+  }
+  for (const el of elements) {
+    if (!el.boundElements) continue;
+    Object.assign(el, {
+      boundElements: el.boundElements.map((b) => ({ ...b, id: renamed.get(b.id) ?? b.id })),
+    });
+  }
+  return elements;
+}
+
+export function toElements(diagrams: PlacedDiagram[], convert: Convert): BoardElements {
+  return stabiliseBoundTextIds(convert(toSkeletons(diagrams), { regenerateIds: false }));
+}

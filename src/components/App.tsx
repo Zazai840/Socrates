@@ -5,6 +5,7 @@ import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
+import { board } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
 import { StartScreen } from "./StartScreen";
 import { TextBox } from "./TextBox";
@@ -36,6 +37,7 @@ export function App() {
   function startLive() {
     if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     stageStore.reset();
+    board.reset();
     setDemo(false);
     setLastLine(null);
     void voiceBridge.start();
@@ -46,6 +48,7 @@ export function App() {
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
+    board.reset();
     setLastLine(null);
     setDemo(true);
     setPlaying(true);

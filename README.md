@@ -22,6 +22,7 @@ Click **Start talking** for live voice. Click **Play fake session** to preview t
 | `src/help-ladder.ts` | The pure Teaching Loop. Each Goal or reported answer returns the next state and Move. |
 | `src/stage/stage-store.ts` | What the stage shows (Help Ladder progress, Active Persona, Thought Bubble, Choice options). Read it in React with `useStage()`. |
 | `src/fake-session/` | The recorded demo session (`fake-session.json`) and the player that replays it into the dispatcher. The player's header comment describes the event format. |
+| `src/whiteboard/` | The diagram renderer merges incremental drawings by ID, lays them out with dagre and fits them to the Whiteboard. |
 | `src/components/` | The stage, start screen, Whiteboard (Excalidraw), tutor ledge and playback controls. |
 | `src/app/api/session/route.ts` | Session route: returns a signed ElevenLabs session URL plus the system prompt and first message. The API key stays on the server. |
 | `src/voice/voice-bridge.ts` | Voice bridge over the ElevenLabs browser SDK: start, end, send user message, send contextual update; `useVoice()` for status, speaking and errors; output volume, audio timing, "Student stopped talking" and interruption events. Every client-tool call goes to the dispatcher. |
