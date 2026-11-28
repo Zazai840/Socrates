@@ -52,18 +52,35 @@ button:active { transform: scale(.97); }
   display: flex;
   align-items: end;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 9px;
   height: clamp(94px, 11.5vh, 128px);
 }
 
 .tutor {
-  width: clamp(66px, 7.5vh, 86px);
-  transform-origin: center bottom;
-  transition: width 560ms var(--ease-in-out), opacity 320ms ease;
+  width: clamp(60px, 7.6vh, 83px);
+  transform: translateY(-10px);
+  transition: width 600ms var(--ease-in-out), transform 600ms var(--ease-in-out), opacity 300ms ease;
 }
-
-.tutor[data-active="false"] { width: 28px; opacity: .74; }
-.tutor svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tutor-jr { width: clamp(54px, 7vh, 74px); }
+.tutor[data-active="false"] { width: 29px; opacity: .74; transform: none; }
+.tutor svg { display: block; width: 100%; height: auto; }
+.tutor-drift { animation: tutor-drift 9s ease-in-out infinite alternate; }
+.tutor-jr .tutor-drift { animation-duration: 7s; animation-delay: -3s; }
+.tutor-bob {
+  --volume: 0;
+  transform-origin: center bottom;
+  transform: translateY(calc(-5px * var(--volume))) scaleY(calc(1 + .045 * var(--volume)));
+}
+.tutor-bob[data-recorded-speech="true"] { animation: recorded-speech 410ms ease-in-out infinite alternate; }
+@keyframes tutor-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-2px, -3px); }
+}
+@keyframes recorded-speech {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-4px) scaleY(1.035); }
+  75% { transform: translateY(-1px) scaleY(1.012); }
+}
 .start-screen {
   height: 100%;
   display: flex;
@@ -125,7 +142,13 @@ button:active { transform: scale(.97); }
 .debug-line dt { font-weight: 650; }
 .debug-line dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
-  .tutor { transition: opacity 150ms linear; }
+  .tutor, .tutor[data-active="false"] {
+    width: clamp(52px, 6.5vh, 70px);
+    transform: none;
+    transition: opacity 180ms linear;
+  }
+  .tutor-jr, .tutor-jr[data-active="false"] { width: clamp(40px, 5.5vh, 58px); }
+  .tutor-drift, .tutor-bob, .tutor-bob[data-recorded-speech="true"] { animation: none; transform: none; }
   button:active { transform: none; }
 }
 
