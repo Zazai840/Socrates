@@ -6,6 +6,7 @@ import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { sketching } from "@/pacing/sketching";
 import { stageStore, useStage } from "@/stage/stage-store";
 import { goalNotesContext } from "@/stage/goal-notes";
+import { useSpokenText, useTypedOut } from "@/voice/spoken-text";
 import { sendContext } from "@/voice/student-input";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { whiteboard } from "@/whiteboard";
@@ -15,6 +16,9 @@ import { StartScreen } from "./StartScreen";
 import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
+
+/** Replay typing pace for Socrates' bubble: about 18 characters a second, like speech. */
+const DEMO_MS_PER_CHAR = 55;
 
 /** Playback speed from the page URL, e.g. `/?speed=10` for quick checks. */
 function speedFromUrl(): number {
@@ -31,6 +35,9 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [lastLine, setLastLine] = useState<Line | null>(null);
   const playback = useRef<AbortController | null>(null);
+  const [replaySpeed, setReplaySpeed] = useState(1);
+  const spoken = useSpokenText();
+  const typedOut = useTypedOut(demo && lastLine?.who === "socrates" ? lastLine.text : "", DEMO_MS_PER_CHAR / replaySpeed);
 
   useEffect(() => () => {
     playback.current?.abort();
@@ -75,10 +82,12 @@ export function App() {
     setLastLine(null);
     setDemo(true);
     setPlaying(true);
+    const speed = speedFromUrl();
+    setReplaySpeed(speed);
     try {
       await playFakeSession(fakeSession, {
         dispatch,
-        speed: speedFromUrl(),
+        speed,
         signal: controller.signal,
         onLine: (line) => {
           setLastLine(line);
@@ -111,7 +120,8 @@ export function App() {
   const teachBack = ladder.step === "teach_back";
   const caption = demo ? lastLine?.text : spokenChunk || replyText;
   const studentLine = demo && lastLine?.who === "student";
-  const socratesLine = studentLine || teachBack ? "" : caption;
+  // Socrates' bubble fills in as he speaks (live) or at speaking pace (replay).
+  const socratesLine = studentLine || teachBack ? "" : demo ? typedOut : spoken;
 
   return (
     <main className="stage" aria-label="Socratic Whiteboard Tutor">
