@@ -24,7 +24,7 @@ function Egg({ persona }: { persona: Persona }) {
             <path d="M-1 0Q1 -2 3 0" />
           </g>
         )}
-        <g fill={glasses ? "#fff" : "var(--ink)"}>
+        <g className="tutor-eyes" fill={glasses ? "#fff" : "var(--ink)"}>
           <rect x="-17" y="-8" width="8" height="16" rx="4" transform="rotate(-9 -13 0)" />
           <rect x="11" y="-8" width="6" height="15" rx="3" transform="rotate(-9 14 0)" />
         </g>
