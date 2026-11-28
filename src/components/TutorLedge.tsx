@@ -16,17 +16,43 @@ function Egg({ persona }: { persona: Persona }) {
         <path d="M45 5Q42 0 44 -3Q45 1 50 3Q52 -1 56 -2Q54 1 53 4"
           fill="#946a30" />
       )}
+      {glasses ? (
+        // Socrates: a small white moustache over a calm smile.
+        <g transform="translate(58 64) rotate(-12)">
+          <path d="M-5 6Q0 9 5 6" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M-14 -2Q-7 -7 0 -2Q7 -7 14 -2Q8 2 0 0Q-8 2 -14 -2Z" fill="#fff" />
+        </g>
+      ) : (
+        // Jr.: rosy blush and a small smile.
+        <g>
+          <ellipse cx="36" cy="58" rx="6" ry="3.5" fill="#ff8a9e" opacity=".5" />
+          <ellipse cx="82" cy="50" rx="5" ry="3" fill="#ff8a9e" opacity=".5" />
+          <path d="M55 60Q60 65 66 58" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      )}
       <g transform="translate(59 39) rotate(-15)">
         {glasses && (
-          <g fill="none" stroke="var(--ink)" strokeWidth="3">
-            <circle cx="-13" r="12" />
-            <circle cx="14" r="11" />
-            <path d="M-1 0Q1 -2 3 0" />
-          </g>
+          <>
+            <g fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round">
+              <path d="M-23 -15Q-14 -20 -5 -16" />
+              <path d="M6 -17Q14 -21 22 -15" />
+            </g>
+            <g fill="none" stroke="var(--ink)" strokeWidth="3">
+              <circle cx="-13" r="12" />
+              <circle cx="14" r="11" />
+              <path d="M-1 0Q1 -2 3 0" />
+            </g>
+          </>
         )}
         <g className="tutor-eyes" fill={glasses ? "#fff" : "var(--ink)"}>
           <rect x="-17" y="-8" width="8" height="16" rx="4" transform="rotate(-9 -13 0)" />
           <rect x="11" y="-8" width="6" height="15" rx="3" transform="rotate(-9 14 0)" />
+          {!glasses && (
+            <>
+              <circle cx="-12" cy="-4" r="1.8" fill="#fff" />
+              <circle cx="15" cy="-4" r="1.5" fill="#fff" />
+            </>
+          )}
         </g>
       </g>
     </svg>
