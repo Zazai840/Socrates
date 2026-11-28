@@ -50,11 +50,8 @@ async function route<K extends ToolName>(
   const { to, handle } = routes[name];
   try {
     const reply = await handle(parsed.args);
-    if (reply === undefined) {
-      console.info(`${TAG} ${name} -> ${to}`, parsed.args);
-    } else {
-      console.info(`${TAG} ${name} -> ${to}`, parsed.args, "reply:", reply);
-    }
+    const shownReply = reply === undefined ? [] : ["reply:", reply];
+    console.info(`${TAG} ${name} -> ${to}`, parsed.args, ...shownReply);
     return reply;
   } catch (error) {
     console.error(`${TAG} ${name} -> ${to} failed; call dropped`, error);

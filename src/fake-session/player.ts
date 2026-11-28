@@ -11,7 +11,9 @@
  *
  * A call can keep its reply with `saveReplyAs: "name"`; a later call's string
  * argument "$name.key" is replaced with that reply's `key` (so `close_gap` can
- * close the `gap_id` that `mark_gap` returned). `note` is a comment.
+ * close the `gap_id` that `mark_gap` returned); if that reply is missing
+ * because its call was dropped, the later call is logged and skipped too.
+ * `note` is a comment.
  */
 import type { Dispatch, ToolReply } from "@/dispatcher";
 
@@ -37,6 +39,11 @@ export type PlayOptions = {
 
 const TAG = "[fake session]";
 
+export const SPEAKER: Record<Line["who"], string> = {
+  student: "Student",
+  socrates: "Socrates",
+};
+
 export async function playFakeSession(
   session: FakeSession,
   { dispatch, speed = 1, signal, onLine }: PlayOptions,
@@ -48,16 +55,26 @@ export async function playFakeSession(
     await sleep(event.wait / speed, signal);
     if (signal?.aborted) break;
 
-    if ("student" in event) {
-      console.info(`${TAG} Student: ${event.student}`);
-      onLine?.({ who: "student", text: event.student });
-    } else if ("socrates" in event) {
-      console.info(`${TAG} Socrates: ${event.socrates}`);
-      onLine?.({ who: "socrates", text: event.socrates });
-    } else {
-      const reply = await dispatch(event.call, withReplies(event.args, replies));
-      if (event.saveReplyAs) replies[event.saveReplyAs] = reply;
+    if (!("call" in event)) {
+      const line: Line =
+        "student" in event
+          ? { who: "student", text: event.student }
+          : { who: "socrates", text: event.socrates };
+      console.info(`${TAG} ${SPEAKER[line.who]}: ${line.text}`);
+      onLine?.(line);
+      continue;
     }
+
+    const missing: string[] = [];
+    const args = withReplies(event.args, replies, missing);
+    if (missing.length > 0) {
+      console.warn(
+        `${TAG} skipped ${event.call}: no saved reply for ${missing.join(", ")}`,
+      );
+      continue;
+    }
+    const reply = await dispatch(event.call, args);
+    if (event.saveReplyAs) replies[event.saveReplyAs] = reply;
   }
 
   console.info(`${TAG} ${signal?.aborted ? "stopped" : "finished"}`);
@@ -65,21 +82,29 @@ export async function playFakeSession(
 
 const REPLY_REF = /^\$(\w+)\.(\w+)$/;
 
-/** Replace "$name.key" strings with the saved reply's value. */
+/**
+ * Replace "$name.key" strings with the saved reply's value. A reference with
+ * no saved value (its call was dropped) is added to `missing`.
+ */
 function withReplies(
   value: unknown,
   replies: Record<string, ToolReply | undefined>,
+  missing: string[],
 ): unknown {
   if (typeof value === "string") {
     const ref = REPLY_REF.exec(value);
     if (!ref) return value;
     const reply = replies[ref[1]] as Record<string, unknown> | undefined;
-    return reply?.[ref[2]] ?? value;
+    const resolved = reply?.[ref[2]];
+    if (resolved === undefined) missing.push(value);
+    return resolved;
   }
-  if (Array.isArray(value)) return value.map((v) => withReplies(v, replies));
+  if (Array.isArray(value)) {
+    return value.map((v) => withReplies(v, replies, missing));
+  }
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, withReplies(v, replies)]),
+      Object.entries(value).map(([k, v]) => [k, withReplies(v, replies, missing)]),
     );
   }
   return value;

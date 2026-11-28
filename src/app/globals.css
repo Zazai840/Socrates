@@ -2,8 +2,8 @@
    stage tokens in #16. */
 :root {
   --desk: #ece8df;
-  --board: #fdfcf9;
-  --board-edge: #d9d3c6;
+  --whiteboard: #fdfcf9;
+  --whiteboard-edge: #d9d3c6;
   --ink: #1f2328;
   --muted: #6b6f76;
   --socrates-blue: #3b7dd8;
@@ -75,16 +75,16 @@ body {
   outline-offset: 2px;
 }
 
-.app-board {
+.app-whiteboard {
   min-height: 0;
 }
 
 .whiteboard {
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--board-edge);
+  border: 1px solid var(--whiteboard-edge);
   border-radius: 12px;
-  background: var(--board);
+  background: var(--whiteboard);
 }
 
 .debug-line {
@@ -103,7 +103,7 @@ body {
 
 .debug-line dt {
   flex: none;
-  width: 112px;
+  width: 128px;
   color: var(--muted);
 }
 

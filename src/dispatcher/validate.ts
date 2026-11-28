@@ -11,6 +11,7 @@ import type {
   Diagram,
   DiagramEdge,
   DiagramNode,
+  ReportAnswerArgs,
   ToolArgs,
   ToolName,
 } from "@/contract";
@@ -83,11 +84,33 @@ function optionalOneOf<T extends string>(
   return o[key] === undefined ? undefined : oneOf(o, key, allowed, path);
 }
 
-const NODE_KINDS = ["box", "circle", "text", "icon"] as const;
-const COLORS = ["neutral", "blue", "green", "red", "yellow"] as const;
-const EDGE_STYLES = ["solid", "dashed"] as const;
-const AUTHORS = ["student", "tutor"] as const;
-const VERDICTS = ["correct", "wrong"] as const;
+/**
+ * Every value of a Contract string union, checked by the compiler: a value
+ * missing from or added to the Contract fails the typecheck here.
+ */
+function allOf<T extends string>(values: Record<T, true>): readonly T[] {
+  return Object.keys(values) as T[];
+}
+
+const NODE_KINDS = allOf<DiagramNode["kind"]>({
+  box: true,
+  circle: true,
+  text: true,
+  icon: true,
+});
+const COLORS = allOf<NonNullable<DiagramNode["color"]>>({
+  neutral: true,
+  blue: true,
+  green: true,
+  red: true,
+  yellow: true,
+});
+const EDGE_STYLES = allOf<DiagramEdge["style"]>({ solid: true, dashed: true });
+const AUTHORS = allOf<Diagram["author"]>({ student: true, tutor: true });
+const VERDICTS = allOf<ReportAnswerArgs["verdict"]>({
+  correct: true,
+  wrong: true,
+});
 
 function node(value: unknown, path: string): DiagramNode {
   const o = object(value, path);

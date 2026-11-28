@@ -54,7 +54,7 @@ export function App() {
           {playing ? "Stop fake session" : "Play fake session"}
         </button>
       </header>
-      <main className="app-board">
+      <main className="app-whiteboard">
         <Whiteboard />
       </main>
       <footer>

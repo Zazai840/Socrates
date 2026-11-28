@@ -1,11 +1,11 @@
 "use client";
 
-import type { Line } from "@/fake-session";
+import { SPEAKER, type Line } from "@/fake-session";
 import { useStage } from "@/stage/stage-store";
 
 /**
  * A plain debug readout of the stage store, until Builder B's stage UI shows
- * Thought Bubbles and Choice cards properly.
+ * Thought Bubbles and the Multiple Choice properly.
  */
 export function DebugLine({ lastLine }: { lastLine: Line | null }) {
   const { thoughtBubble, choices } = useStage();
@@ -18,9 +18,7 @@ export function DebugLine({ lastLine }: { lastLine: Line | null }) {
       <div>
         <dt>Last line</dt>
         <dd data-testid="debug-last-line">
-          {lastLine
-            ? `${lastLine.who === "student" ? "Student" : "Socrates"}: ${lastLine.text}`
-            : "-"}
+          {lastLine ? `${SPEAKER[lastLine.who]}: ${lastLine.text}` : "-"}
         </dd>
       </div>
       <div>
@@ -28,7 +26,7 @@ export function DebugLine({ lastLine }: { lastLine: Line | null }) {
         <dd data-testid="debug-thought-bubble">{thoughtBubble?.text ?? "-"}</dd>
       </div>
       <div>
-        <dt>Choices</dt>
+        <dt>Multiple Choice</dt>
         <dd data-testid="debug-choices">
           {choices ? `${choices.question} → ${options}` : "-"}
         </dd>
