@@ -148,3 +148,94 @@ body {
   opacity: 0.6;
   cursor: default;
 }
+
+.voice-notice {
+  color: #8a5a00;
+}
+
+.app-footer {
+  display: grid;
+  gap: 10px;
+}
+
+.text-box {
+  display: flex;
+  gap: 8px;
+  max-width: 720px;
+}
+
+.text-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 16px;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 999px;
+  background: var(--whiteboard);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.text-box input::placeholder {
+  color: var(--muted);
+}
+
+.text-box input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
+  outline-offset: 1px;
+  border-color: var(--socrates-blue);
+}
+
+.text-box input:disabled {
+  background: color-mix(in srgb, var(--whiteboard) 60%, var(--desk));
+  cursor: not-allowed;
+}
+
+.text-box button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--socrates-blue);
+  color: white;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-box button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.text-box button:focus-visible,
+.debug-choice:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.debug-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.debug-choice {
+  padding: 1px 8px;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 6px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-choice:hover:not(:disabled) {
+  border-color: var(--socrates-blue);
+}
+
+.debug-choice:disabled {
+  color: var(--muted);
+  cursor: default;
+}

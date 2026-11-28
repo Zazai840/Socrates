@@ -12,18 +12,27 @@ const STATUS_LABEL = {
 /**
  * Start and End for the live voice session, with its status and any error.
  * A placeholder until Builder B's start screen and stage UI land. A denied
- * microphone shows a short message here; the text box fallback (#14) reads
- * `useVoice().error.kind === "mic-denied"`.
+ * microphone shows a message pointing to the text box while the bridge
+ * carries on text-only.
  */
 export function VoiceControls() {
-  const { status, isSpeaking, error } = useVoice();
+  const { status, isSpeaking, error, textOnly } = useVoice();
   const live = status === "connected" || status === "connecting";
-  const label = status === "connected" && isSpeaking ? "Socrates is speaking" : STATUS_LABEL[status];
+  const label =
+    status === "connected" && textOnly
+      ? "Connected by text"
+      : status === "connected" && isSpeaking
+        ? "Socrates is speaking"
+        : STATUS_LABEL[status];
 
   return (
     <div className="voice-controls">
       {error ? (
-        <span className="voice-error" role="alert" data-testid="voice-error">
+        <span
+          className={error.kind === "mic-denied" ? "voice-error voice-notice" : "voice-error"}
+          role="alert"
+          data-testid="voice-error"
+        >
           {error.message}
         </span>
       ) : (

@@ -5,6 +5,7 @@ import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { stageStore } from "@/stage/stage-store";
 import { DebugLine } from "./DebugLine";
+import { TextBox } from "./TextBox";
 import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
 
@@ -59,7 +60,8 @@ export function App() {
       <main className="app-whiteboard">
         <Whiteboard />
       </main>
-      <footer>
+      <footer className="app-footer">
+        <TextBox />
         <DebugLine lastLine={lastLine} />
       </footer>
     </div>
