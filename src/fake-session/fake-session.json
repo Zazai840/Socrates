@@ -1,0 +1,411 @@
+{
+  "topic": "How does an LLM work, at a high level?",
+  "events": [
+    { "wait": 600, "socrates": "Hello! I'm Socrates. What would you like to understand today?" },
+    { "wait": 2200, "student": "I want to know how ChatGPT works." },
+    { "wait": 2000, "socrates": "A big wish. How deep do you want to go: the big picture, or the maths inside?" },
+    { "wait": 2200, "student": "Just the big picture. I want to explain it to a friend without any maths." },
+    { "wait": 2000, "socrates": "Then our Goal: explain, in plain words, how a large language model produces an answer." },
+    {
+      "wait": 600,
+      "call": "set_goal",
+      "args": {
+        "goal": "Explain in plain words how a large language model produces an answer",
+        "depth": "High level, no maths",
+        "concepts": [
+          "Text is split into tokens",
+          "The model predicts the next token as probabilities",
+          "Training tuned the model on huge amounts of text",
+          "An answer is next-token prediction in a loop"
+        ]
+      }
+    },
+
+    { "wait": 1200, "note": "Concept 1, tokens: Diagnose", "socrates": "Let's start. When you type a question, what does the model actually read?" },
+    { "wait": 2400, "student": "It reads the sentence and understands it like a person does." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c1-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c1-question", "label": "Your question", "kind": "box" },
+            { "id": "c1-model", "label": "LLM", "kind": "icon", "icon": "🧠", "color": "blue" },
+            { "id": "c1-answer", "label": "Answer", "kind": "box" }
+          ],
+          "edges": [
+            { "id": "c1-reads", "from": "c1-question", "to": "c1-model", "label": "understands", "style": "solid" },
+            { "id": "c1-writes", "from": "c1-model", "to": "c1-answer", "style": "solid" }
+          ]
+        }
+      }
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "wrong", "summary": "It reads and understands the sentence like a person." }
+    },
+
+    { "wait": 1200, "note": "Challenge", "socrates": "Are you sure? A computer only does arithmetic. How can arithmetic 'read' a sentence?" },
+    { "wait": 2400, "student": "It has a dictionary of every word, so it knows them all." },
+    {
+      "wait": 500,
+      "call": "mark_gap",
+      "args": { "target": "c1-reads", "label": "How does text become numbers?" },
+      "saveReplyAs": "gapTokens"
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "wrong", "summary": "It has a dictionary of every word." }
+    },
+
+    { "wait": 1200, "note": "Nudge: hint in speech and a tutor sketch", "socrates": "Here is a hint. Watch what happens to a long word like 'unbelievable'." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c1-nudge",
+          "author": "tutor",
+          "nodes": [
+            { "id": "c1n-word", "label": "unbelievable", "kind": "text" },
+            { "id": "c1n-un", "label": "un", "kind": "box", "color": "yellow" },
+            { "id": "c1n-believ", "label": "believ", "kind": "box", "color": "yellow" },
+            { "id": "c1n-able", "label": "able", "kind": "box", "color": "yellow" }
+          ],
+          "edges": [
+            { "id": "c1n-e1", "from": "c1n-word", "to": "c1n-un", "style": "dashed" },
+            { "id": "c1n-e2", "from": "c1n-word", "to": "c1n-believ", "style": "dashed" },
+            { "id": "c1n-e3", "from": "c1n-word", "to": "c1n-able", "style": "dashed" }
+          ]
+        }
+      }
+    },
+    { "wait": 2400, "student": "So it looks each word up in a big database of meanings?" },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "wrong", "summary": "It looks words up in a database of meanings." }
+    },
+
+    { "wait": 1200, "note": "Multiple Choice", "socrates": "Let me offer you some options. Which of these does the model really read?" },
+    {
+      "wait": 500,
+      "call": "show_choices",
+      "args": {
+        "question": "What does the model actually read?",
+        "options": [
+          { "id": "A", "label": "Whole sentences, like a person" },
+          { "id": "B", "label": "Small chunks of text, each turned into a number" },
+          { "id": "C", "label": "Web pages it finds by searching" },
+          { "id": "D", "label": "Entries in a database of meanings" }
+        ]
+      }
+    },
+    { "wait": 3000, "student": "C. It searches the web for it." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "wrong", "summary": "It reads web pages it finds by searching." }
+    },
+
+    { "wait": 1200, "note": "Reveal: the tutor explains and draws", "socrates": "Here's how it works. The text is cut into small pieces called tokens, and each token is swapped for a number. The model only ever sees those numbers." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c1-reveal",
+          "author": "tutor",
+          "nodes": [
+            { "id": "c1r-text", "label": "\"The cat sat\"", "kind": "text" },
+            { "id": "c1r-tokens", "label": "The | cat | sat", "kind": "box", "color": "yellow" },
+            { "id": "c1r-ids", "label": "464 · 3797 · 3332", "kind": "box", "color": "blue", "emphasis": true },
+            { "id": "c1r-model", "label": "LLM", "kind": "icon", "icon": "🧠", "color": "blue" }
+          ],
+          "edges": [
+            { "id": "c1r-split", "from": "c1r-text", "to": "c1r-tokens", "label": "split", "style": "solid" },
+            { "id": "c1r-number", "from": "c1r-tokens", "to": "c1r-ids", "label": "number", "style": "solid" },
+            { "id": "c1r-feed", "from": "c1r-ids", "to": "c1r-model", "style": "solid" }
+          ]
+        }
+      }
+    },
+    { "wait": 2400, "student": "Oh. So it never sees words at all, just numbered chunks." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "correct", "summary": "It never sees words, only numbered chunks." }
+    },
+
+    { "wait": 1200, "note": "Retest from a different angle", "socrates": "Then tell me: what happens to a made-up word like 'flibbertigibbet'?" },
+    { "wait": 2600, "student": "It gets split into smaller tokens it already knows, like 'flib', 'bert', 'ig' and 'bet'." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c1-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c1-question", "label": "Your question", "kind": "box" },
+            { "id": "c1-tokens", "label": "Tokens (numbers)", "kind": "box", "color": "green", "emphasis": true },
+            { "id": "c1-model", "label": "LLM", "kind": "icon", "icon": "🧠", "color": "blue" },
+            { "id": "c1-answer", "label": "Answer", "kind": "box" }
+          ],
+          "edges": [
+            { "id": "c1-reads", "from": "c1-question", "to": "c1-tokens", "label": "split", "style": "solid" },
+            { "id": "c1-feeds", "from": "c1-tokens", "to": "c1-model", "style": "solid" },
+            { "id": "c1-writes", "from": "c1-model", "to": "c1-answer", "style": "solid" }
+          ]
+        }
+      }
+    },
+    { "wait": 500, "call": "close_gap", "args": { "gap_id": "$gapTokens.gap_id" } },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "correct", "summary": "Unknown words split into known smaller tokens." }
+    },
+
+    { "wait": 1000, "note": "Teach-back to Socrates Jr. (silent, Thought Bubbles only)", "call": "jr_says", "args": { "text": "But why can't it just read words like me?" } },
+    { "wait": 3000, "student": "Because a computer only does maths. So the text is cut into small pieces called tokens, and each piece gets a number." },
+    { "wait": 800, "call": "jr_says", "args": { "text": "Ohh! So tokens are like word Lego?" } },
+    { "wait": 2400, "student": "Exactly. Little pieces, each with a number on it." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "correct", "summary": "Text becomes numbered pieces because computers only do maths." }
+    },
+
+    { "wait": 1200, "note": "Stretch Question (never graded)", "socrates": "A stretch question, not graded: why might the same sentence cost more tokens in Japanese than in English?" },
+    { "wait": 2800, "student": "Maybe because the token pieces were mostly made from English text?" },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Text is split into tokens", "verdict": "correct", "summary": "Tokens were built mostly from English text." }
+    },
+    { "wait": 1200, "note": "Next Concept: wrap up, then Diagnose Concept 2", "socrates": "Good thinking: the pieces fit the text they were built from. Now, once the model has its tokens, what does it do with them?" },
+
+    { "wait": 2600, "note": "Concept 2, next-token probabilities: Diagnose", "student": "It guesses the next token, and picks the one that's most likely." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c2-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c2-prompt", "label": "\"The cat sat on the\"", "kind": "text" },
+            { "id": "c2-model", "label": "LLM", "kind": "icon", "icon": "🧠", "color": "blue" },
+            { "id": "c2-mat", "label": "mat 62%", "kind": "circle", "color": "green", "emphasis": true },
+            { "id": "c2-floor", "label": "floor 21%", "kind": "circle", "color": "neutral" },
+            { "id": "c2-moon", "label": "moon 1%", "kind": "circle", "color": "red" }
+          ],
+          "edges": [
+            { "id": "c2-in", "from": "c2-prompt", "to": "c2-model", "style": "solid" },
+            { "id": "c2-p1", "from": "c2-model", "to": "c2-mat", "style": "solid" },
+            { "id": "c2-p2", "from": "c2-model", "to": "c2-floor", "style": "dashed" },
+            { "id": "c2-p3", "from": "c2-model", "to": "c2-moon", "style": "dashed" }
+          ]
+        }
+      }
+    },
+    {
+      "wait": 400,
+      "note": "Deliberately malformed: edge style is not solid or dashed. Must be logged and dropped without stopping playback.",
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c2-student",
+          "author": "student",
+          "nodes": [],
+          "edges": [{ "id": "c2-bad", "from": "c2-model", "to": "c2-mat", "style": "wiggly" }]
+        }
+      }
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "The model predicts the next token as probabilities", "verdict": "correct", "summary": "It guesses the most likely next token." }
+    },
+
+    { "wait": 1200, "note": "Challenge (even after a right Diagnose)", "socrates": "Are you sure it always picks the most likely one? Then why do you get a different answer when you ask twice?" },
+    { "wait": 2600, "student": "Because it picks at random using those chances, so sometimes it takes a less likely word." },
+    {
+      "wait": 400,
+      "note": "Deliberately malformed: no such tool. Must be logged and dropped without stopping playback.",
+      "call": "erase_board",
+      "args": {}
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "The model predicts the next token as probabilities", "verdict": "correct", "summary": "It samples from the probabilities, so answers vary." }
+    },
+
+    { "wait": 1000, "note": "Teach-back", "call": "jr_says", "args": { "text": "How does it know which word comes next?" } },
+    { "wait": 2800, "student": "It doesn't know for sure. It gives every possible next piece a chance, then picks one." },
+    { "wait": 800, "call": "jr_says", "args": { "text": "So it's a really, really good guesser?" } },
+    { "wait": 2000, "student": "Yes, a very good guesser." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "The model predicts the next token as probabilities", "verdict": "correct", "summary": "It gives each next piece a chance and picks one." }
+    },
+
+    { "wait": 1200, "note": "Stretch Question", "socrates": "Stretch question: if it always took the single most likely word, what would its writing be like?" },
+    { "wait": 2400, "student": "Boring? The same every time." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "The model predicts the next token as probabilities", "verdict": "correct", "summary": "Always picking the top word would be repetitive." }
+    },
+    { "wait": 1200, "note": "Next Concept", "socrates": "Often repetitive, yes; a little randomness keeps it lively. Next: where do those chances come from in the first place?" },
+
+    { "wait": 2600, "note": "Concept 3, training: Diagnose", "student": "It searches the internet for the answer while you wait." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c3-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c3-question", "label": "Your question", "kind": "box" },
+            { "id": "c3-search", "label": "Internet search", "kind": "icon", "icon": "🔎", "color": "red" },
+            { "id": "c3-answer", "label": "Answer", "kind": "box" }
+          ],
+          "edges": [
+            { "id": "c3-e1", "from": "c3-question", "to": "c3-search", "style": "solid" },
+            { "id": "c3-e2", "from": "c3-search", "to": "c3-answer", "style": "solid" }
+          ]
+        }
+      }
+    },
+    {
+      "wait": 500,
+      "call": "mark_gap",
+      "args": { "target": "c3-search", "label": "Where did the chances come from?" },
+      "saveReplyAs": "gapTraining"
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Training tuned the model on huge amounts of text", "verdict": "wrong", "summary": "It searches the internet while you wait." }
+    },
+
+    { "wait": 1200, "note": "Challenge", "socrates": "Are you sure? It can answer with the internet switched off. So where must the chances have come from?" },
+    { "wait": 2800, "student": "Oh. It must have learned them before, from reading tons of text, and adjusting itself every time it guessed the next word wrong." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c3-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c3-search", "label": "Chances learned in advance", "kind": "icon", "icon": "🧠", "color": "blue" },
+            { "id": "c3-books", "label": "Huge amounts of text", "kind": "icon", "icon": "📚", "color": "yellow" },
+            { "id": "c3-training", "label": "Training: guess, check, adjust", "kind": "box", "color": "green", "emphasis": true }
+          ],
+          "edges": [
+            { "id": "c3-e3", "from": "c3-books", "to": "c3-training", "style": "solid" },
+            { "id": "c3-e4", "from": "c3-training", "to": "c3-search", "label": "tunes", "style": "dashed" }
+          ]
+        }
+      }
+    },
+    { "wait": 500, "call": "close_gap", "args": { "gap_id": "$gapTraining.gap_id" } },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Training tuned the model on huge amounts of text", "verdict": "correct", "summary": "It learned beforehand by guessing on lots of text and adjusting." }
+    },
+
+    { "wait": 1000, "note": "Teach-back", "call": "jr_says", "args": { "text": "But who told it the right answers?" } },
+    { "wait": 2800, "student": "Nobody had to. The real next word in the text is the answer, so it can check itself." },
+    { "wait": 800, "call": "jr_says", "args": { "text": "Ohh, the book is its own answer key!" } },
+    {
+      "wait": 1600,
+      "call": "report_answer",
+      "args": { "concept": "Training tuned the model on huge amounts of text", "verdict": "correct", "summary": "The real next word is the answer key." }
+    },
+
+    { "wait": 1200, "note": "Stretch Question", "socrates": "Stretch question: if most of its text was written before 2020, what will it get wrong?" },
+    { "wait": 2400, "student": "Anything that happened after that." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "Training tuned the model on huge amounts of text", "verdict": "correct", "summary": "It misses events after its text was collected." }
+    },
+    { "wait": 1200, "note": "Next Concept", "socrates": "Right: it only knows what was in its text. Last one: if it predicts one token at a time, how does it write a whole answer?" },
+
+    { "wait": 2600, "note": "Concept 4, the loop: Diagnose", "student": "It predicts one token, adds it to the text, and predicts again, over and over." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c4-student",
+          "author": "student",
+          "nodes": [
+            { "id": "c4-text", "label": "Text so far", "kind": "box" },
+            { "id": "c4-predict", "label": "Predict next token", "kind": "circle", "color": "blue" },
+            { "id": "c4-add", "label": "Add it to the text", "kind": "box" }
+          ],
+          "edges": [
+            { "id": "c4-e1", "from": "c4-text", "to": "c4-predict", "style": "solid" },
+            { "id": "c4-e2", "from": "c4-predict", "to": "c4-add", "style": "solid" },
+            { "id": "c4-e3", "from": "c4-add", "to": "c4-text", "label": "repeat", "style": "dashed" }
+          ]
+        }
+      }
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "An answer is next-token prediction in a loop", "verdict": "correct", "summary": "Predict a token, add it, repeat." }
+    },
+
+    { "wait": 1200, "note": "Challenge", "socrates": "Are you sure? Then how does it ever know when to stop?" },
+    { "wait": 2400, "student": "It can predict a special 'stop' token, and then the loop ends." },
+    {
+      "wait": 500,
+      "call": "draw",
+      "args": {
+        "diagram": {
+          "id": "c4-student",
+          "author": "student",
+          "nodes": [{ "id": "c4-stop", "label": "STOP token: done", "kind": "box", "color": "green", "emphasis": true }],
+          "edges": [{ "id": "c4-e4", "from": "c4-predict", "to": "c4-stop", "label": "if stop", "style": "solid" }]
+        }
+      }
+    },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "An answer is next-token prediction in a loop", "verdict": "correct", "summary": "A special stop token ends the loop." }
+    },
+
+    { "wait": 1000, "note": "Teach-back", "call": "jr_says", "args": { "text": "So it writes one tiny piece at a time?" } },
+    { "wait": 2600, "student": "Yes. One piece, then it reads everything again and picks the next, until it picks 'stop'." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "An answer is next-token prediction in a loop", "verdict": "correct", "summary": "One piece at a time until it picks stop." }
+    },
+
+    { "wait": 1200, "note": "Stretch Question", "socrates": "Final stretch question: why do long answers take longer to appear than short ones?" },
+    { "wait": 2200, "student": "Because every extra piece is one more trip round the loop." },
+    {
+      "wait": 500,
+      "call": "report_answer",
+      "args": { "concept": "An answer is next-token prediction in a loop", "verdict": "correct", "summary": "Each token is another trip round the loop." }
+    },
+    { "wait": 1200, "note": "Done", "socrates": "Exactly. You can now explain the big picture: tokens, chances, training, and the loop. Well done." }
+  ]
+}
