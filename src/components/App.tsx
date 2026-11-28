@@ -35,6 +35,16 @@ export function App() {
     if (voiceBridge.getState().status !== "disconnected") void voiceBridge.end();
   }, []);
 
+  // Live lines feed the Goal card while Socrates probes for the Goal.
+  useEffect(() => {
+    const offStudent = voiceBridge.onStudentStoppedTalking(({ transcript }) => stageStore.noteGoalTalk("student", transcript));
+    const offSocrates = voiceBridge.onSocratesLine(({ text }) => stageStore.noteGoalTalk("socrates", text));
+    return () => {
+      offStudent();
+      offSocrates();
+    };
+  }, []);
+
   function startLive() {
     if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     stageStore.reset();
@@ -62,6 +72,7 @@ export function App() {
         signal: controller.signal,
         onLine: (line) => {
           setLastLine(line);
+          stageStore.noteGoalTalk(line.who, line.text);
           // Fake lines stand in for speech: the pencil fills the pause after the Student.
           if (line.who === "student") sketching.studentStoppedTalking();
           else sketching.socratesStarted();

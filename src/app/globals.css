@@ -388,9 +388,11 @@ button:active { transform: scale(.97); }
   animation: goal-in 400ms var(--ease-out) both;
 }
 .goal-plan-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.goal-plan-goal { margin: 4px 0 10px; font-weight: 600; }
-.goal-plan ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.goal-plan-label + ol { margin-top: 8px; }
+.goal-plan dl { margin: 8px 0 0; display: grid; gap: 6px; }
+.goal-plan dl > div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: baseline; }
+.goal-plan dt { color: var(--muted); font-size: 12px; }
+.goal-plan dd { margin: 0; font-weight: 600; animation: goal-in 400ms var(--ease-out) both; }
+.goal-plan ol { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--whiteboard-edge); list-style: none; display: grid; gap: 6px; }
 .goal-plan li {
   position: relative;
   padding-left: 20px;
@@ -422,5 +424,5 @@ button:active { transform: scale(.97); }
 }
 @keyframes goal-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
-  .goal-plan, .goal-plan li { animation: none; }
+  .goal-plan, .goal-plan li, .goal-plan dd { animation: none; }
 }

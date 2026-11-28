@@ -3,11 +3,9 @@
   "events": [
     {"wait": 600, "socrates": "Hello! I'm Socrates. What would you like to understand today?"},
     {"wait": 3000, "student": "I want to explain to a friend how an LLM writes a reply. Just the big picture."},
-    {"wait": 400, "call": "report_answer", "args": {"concept": "Goal", "verdict": "correct", "summary": "Explain how an LLM writes a reply"}},
-    {"wait": 900, "call": "report_answer", "args": {"concept": "Goal", "verdict": "correct", "summary": "To a friend"}},
-    {"wait": 900, "call": "report_answer", "args": {"concept": "Goal", "verdict": "correct", "summary": "Big picture, no maths"}},
+    {"wait": 400, "call": "report_answer", "args": {"concept": "Goal", "verdict": "correct", "summary": "Explain to a friend how an LLM writes a reply, at a high level."}},
     {
-      "wait": 1200,
+      "wait": 600,
       "call": "set_goal",
       "args": {
         "goal": "Explain in plain words how a large language model produces an answer",
