@@ -41,6 +41,8 @@ import type {
 import type { SessionError, SessionResponse } from "@/app/api/session/route";
 import { TOOL_NAMES, type ToolName } from "@/contract";
 import { Declined, dispatch } from "@/dispatcher";
+import { stageStore } from "@/stage/stage-store";
+import { whiteboard } from "@/whiteboard";
 import { withSilentMicrophone } from "./silent-microphone";
 
 export type VoiceStatus = Status;
@@ -59,6 +61,11 @@ export type VoiceError = {
 
 export type VoiceState = {
   status: VoiceStatus;
+  /** Socrates' current reply, including streamed text before the final message. */
+  replyText: string;
+  /** Text aligned with the most recent audio chunk to start playback. */
+  spokenChunk: string;
+  replyStreaming: boolean;
   /** Socrates' audio is playing. */
   isSpeaking: boolean;
   /** The last thing that went wrong, cleared on the next start. */
@@ -84,6 +91,9 @@ const TAG = "[voice]";
 
 const initialState: VoiceState = {
   status: "disconnected",
+  replyText: "",
+  spokenChunk: "",
+  replyStreaming: false,
   isSpeaking: false,
   error: null,
 };
@@ -191,8 +201,9 @@ function toVoiceError(error: unknown): VoiceError {
 }
 
 /** One client tool: forward to the dispatcher, return its reply to the agent. */
-function clientTool(name: ToolName) {
+function clientTool(name: ToolName, isActive: () => boolean) {
   return async (parameters: unknown) => {
+    if (!isActive()) return;
     const reply = await dispatch(name, parameters);
     // Well-formed, but the app could not act on it: a plain note, not an error.
     if (reply instanceof Declined) return reply.note;
@@ -206,9 +217,11 @@ function clientTool(name: ToolName) {
   };
 }
 
-const clientTools = Object.fromEntries(
-  TOOL_NAMES.map((name) => [name, clientTool(name)]),
-);
+function resetSession(error: VoiceError | null = null) {
+  stageStore.reset();
+  whiteboard.reset();
+  update({ ...initialState, error });
+}
 
 async function start(): Promise<void> {
   if (conversation || state.status === "connecting") return;
@@ -222,7 +235,13 @@ async function start(): Promise<void> {
  */
 async function connect(micDenied: VoiceError | null): Promise<void> {
   const token = ++sessionToken;
-  update({ status: "connecting", isSpeaking: false, error: micDenied });
+  let disconnected = false;
+  let disconnectError: VoiceError | null = null;
+  let spokenEventId = -1;
+  const isActive = () => token === sessionToken && !disconnected;
+  let replyEventId = -1;
+  let replyId: string | undefined;
+  update({ ...initialState, status: "connecting", error: micDenied });
   lastInterruptedEventId = -1;
   pendingEchoes = [];
 
@@ -243,44 +262,69 @@ async function connect(micDenied: VoiceError | null): Promise<void> {
           firstMessage: session.firstMessage,
         },
       },
-      clientTools,
+      clientTools: Object.fromEntries(TOOL_NAMES.map((name) => [name, clientTool(name, isActive)])),
       onStatusChange: ({ status }) => {
-        if (token === sessionToken) update({ status });
+        if (isActive() && status !== "disconnected") update({ status });
       },
       onModeChange: ({ mode }) => {
-        if (token === sessionToken) update({ isSpeaking: mode === "speaking" });
+        if (isActive()) update({ isSpeaking: mode === "speaking" });
       },
       onConnect: ({ conversationId }) =>
         console.info(`${TAG} connected`, conversationId),
       onDisconnect: (details) => {
         console.info(`${TAG} disconnected`, details);
         closeMic();
-        if (token !== sessionToken) return; // an old session closing
-        conversation = null;
-        update({
-          status: "disconnected",
-          isSpeaking: false,
-          ...(details.reason === "error" && {
-            error: {
-              kind: "connection",
-              message: `The session dropped: ${details.message}`,
-            },
-          }),
-        });
+        if (!isActive()) return;
+        disconnected = true;
+        disconnectError = details.reason === "error" ? {
+          kind: "connection",
+          message: `The session dropped: ${details.message}`,
+        } : null;
+        if (conversation) {
+          conversation = null;
+          resetSession(disconnectError);
+        }
       },
       onError: (message, context) => console.error(`${TAG} ${message}`, context),
-      onMessage: ({ role, message }) => {
+      onAgentChatResponsePart: ({ event_id, response_id, type, text }) => {
+        if (!isActive() || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        const sameReply = response_id ? response_id === replyId : event_id === replyEventId;
+        if (sameReply && !state.replyStreaming && type !== "start") return;
+        const prefix = sameReply && type !== "start" ? state.replyText : "";
+        replyId = response_id;
+        replyEventId = event_id;
+        update({ ...(event_id > spokenEventId && { spokenChunk: "" }), replyText: prefix + text, replyStreaming: type !== "stop" });
+      },
+      onAgentResponseCorrection: ({ event_id, corrected_agent_response }) => {
+        if (!isActive() || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        replyEventId = event_id;
+        update({ replyText: corrected_agent_response, replyStreaming: false });
+      },
+      onMessage: ({ role, message, event_id, response_id }) => {
+        if (!isActive()) return;
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
         if (role === "user") {
           if (!consumeEcho(message)) studentStoppedTalking.emit({ transcript: message });
-        } else socratesLine.emit({ text: message });
+        } else if (event_id > lastInterruptedEventId && event_id >= replyEventId) {
+          replyId = response_id;
+          replyEventId = event_id;
+          update({ ...(event_id > spokenEventId && { spokenChunk: "" }), replyText: message, replyStreaming: false });
+          socratesLine.emit({ text: message });
+        }
       },
       onInterruption: ({ event_id }) => {
+        if (!isActive()) return;
         lastInterruptedEventId = Math.max(lastInterruptedEventId, event_id);
+        update({
+          ...(spokenEventId <= lastInterruptedEventId && { spokenChunk: "" }),
+          ...(replyEventId <= lastInterruptedEventId && { replyText: "", replyStreaming: false }),
+        });
         interruption.emit();
       },
       onAudioAlignmentPlayback: ({ event_id, alignment }) => {
-        if (event_id <= lastInterruptedEventId) return;
+        if (!isActive() || event_id <= lastInterruptedEventId) return;
+        spokenEventId = event_id;
+        update({ spokenChunk: alignment.chars.join("") });
         audioTiming.emit({ startedAt: performance.now(), alignment });
       },
     });
@@ -292,40 +336,45 @@ async function connect(micDenied: VoiceError | null): Promise<void> {
     } else {
       started = await startSession();
     }
-    if (token !== sessionToken) {
+    if (!isActive()) {
       await started.endSession(); // ended while connecting
       closeMic();
+      if (token === sessionToken) resetSession(disconnectError);
       return;
     }
     conversation = started;
   } catch (error) {
     if (token !== sessionToken) return;
+    disconnected = true;
     conversation = null;
     const voiceErr = toVoiceError(error);
     if (voiceErr.kind === "mic-denied" && !micDenied) {
       // Keep the session going by typing, with Socrates still speaking.
       // A signed URL serves one conversation, so this fetches a fresh one.
       console.warn(`${TAG} microphone unavailable, retrying with a silent microphone`, error);
+      stageStore.reset();
+      whiteboard.reset();
       await connect(voiceErr);
       return;
     }
     console.error(`${TAG} start failed (${voiceErr.kind})`, error);
-    update({ status: "disconnected", isSpeaking: false, error: voiceErr });
+    resetSession(voiceErr);
   }
 }
 
 async function end(): Promise<void> {
-  sessionToken += 1;
+  const token = ++sessionToken;
+  update({ status: "disconnecting", replyText: "", replyStreaming: false });
   const current = conversation;
   conversation = null;
   pendingEchoes = [];
-  if (current) {
-    // Shown while the SDK closes the socket. The bumped token ignores the
-    // SDK's own status events from here on, so set it directly.
-    update({ status: "disconnecting", isSpeaking: false });
-    await current.endSession();
+  try {
+    await current?.endSession();
+  } catch (error) {
+    console.warn(`${TAG} ending session`, error);
+  } finally {
+    if (token === sessionToken) resetSession();
   }
-  update({ status: "disconnected", isSpeaking: false, error: null });
 }
 
 export const voiceBridge = {

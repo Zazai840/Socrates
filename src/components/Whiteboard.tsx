@@ -94,7 +94,7 @@ export function Whiteboard() {
       <Excalidraw
         excalidrawAPI={setApi}
         viewModeEnabled
-        initialData={{ appState: { viewBackgroundColor: "#fdfcf9" } }}
+        initialData={{ appState: { viewBackgroundColor: "#ffffff" } }}
         UIOptions={{
           canvasActions: {
             changeViewBackgroundColor: false,

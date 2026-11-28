@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { sketching } from "@/pacing/sketching";
-import { stageStore } from "@/stage/stage-store";
+import { stageStore, useStage } from "@/stage/stage-store";
+import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
-import { TextBox } from "./TextBox";
+import { StartScreen } from "./StartScreen";
+import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
 
@@ -18,19 +20,39 @@ function speedFromUrl(): number {
 }
 
 export function App() {
+  const { ladder } = useStage();
+  const { status, error, replyText, spokenChunk, replyStreaming } = useVoice();
+  const [demo, setDemo] = useState(false);
+  const live = status !== "disconnected";
+  const debug = useRef<HTMLDialogElement>(null);
   const [playing, setPlaying] = useState(false);
   const [lastLine, setLastLine] = useState<Line | null>(null);
   const playback = useRef<AbortController | null>(null);
 
-  useEffect(() => () => playback.current?.abort(), []);
+  useEffect(() => () => {
+    playback.current?.abort();
+    if (voiceBridge.getState().status !== "disconnected") void voiceBridge.end();
+  }, []);
+
+  function startLive() {
+    if (playback.current || voiceBridge.getState().status !== "disconnected") return;
+    stageStore.reset();
+    whiteboard.reset();
+    sketching.reset();
+    setDemo(false);
+    setLastLine(null);
+    void voiceBridge.start();
+  }
 
   async function play() {
+    if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
     whiteboard.reset();
     sketching.reset();
     setLastLine(null);
+    setDemo(true);
     setPlaying(true);
     try {
       await playFakeSession(fakeSession, {
@@ -53,27 +75,52 @@ export function App() {
     }
   }
 
-  function stop() {
+  function endReplay() {
     playback.current?.abort();
+    playback.current = null;
+    sketching.reset();
+    setPlaying(false);
+    whiteboard.reset();
+    setDemo(false);
+    setLastLine(null);
+    stageStore.reset();
   }
 
+  const teachBack = ladder.step === "teach_back";
+  const caption = demo ? lastLine?.text : spokenChunk || replyText;
+  const studentLine = demo && lastLine?.who === "student";
+  const socratesLine = studentLine || teachBack ? "" : caption;
+
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>Socratic Whiteboard Tutor</h1>
-        <span className="topic">{fakeSession.topic}</span>
-        <VoiceControls />
-        <button type="button" className="secondary" onClick={playing ? stop : play}>
-          {playing ? "Stop fake session" : "Play fake session"}
-        </button>
-      </header>
-      <main className="app-whiteboard">
-        <Whiteboard />
-      </main>
-      <footer className="app-footer">
-        <TextBox />
+    <main className="stage" aria-label="Socratic Whiteboard Tutor">
+      <section className="stage-frame" aria-label="Whiteboard stage">
+        <div className="stage-surface">
+          {live || demo ? <Whiteboard /> : <StartScreen onStart={startLive} />}
+          <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
+        </div>
+        <footer className="stage-ledge">
+          <div className="session-controls">
+            {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
+            {(live || demo) && (
+              <>
+                {studentLine && !teachBack && <p className="session-caption"><strong>Student</strong> {caption}</p>}
+                {teachBack && <p className="session-caption">Socrates is listening while you teach Socrates Jr.</p>}
+                <VoiceControls endReplay={demo ? endReplay : undefined} />
+              </>
+            )}
+            <div className="playback-controls">
+              {!live && !playing && <button type="button" onClick={play}>Play fake session</button>}
+              {demo && !playing && <button type="button" onClick={startLive}>Start talking</button>}
+              {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
+            </div>
+          </div>
+        </footer>
+      </section>
+      <dialog className="session-details" ref={debug}>
+        <h2>Session details</h2>
         <DebugLine lastLine={lastLine} />
-      </footer>
-    </div>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    </main>
   );
 }

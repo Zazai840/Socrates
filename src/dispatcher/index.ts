@@ -1,9 +1,4 @@
-/**
- * The app's dispatcher, wired to today's handlers. Swap a route here when its
- * real handler lands:
- *   - set_goal, report_answer -> Builder B's Help Ladder (#18)
- */
-import type { Move } from "@/contract";
+import { next, type LadderEvent } from "@/help-ladder";
 import { stageStore } from "@/stage/stage-store";
 import { whiteboard } from "@/whiteboard";
 import { createDispatcher, DroppedCall } from "./dispatcher";
@@ -12,24 +7,28 @@ import { jrHandoffMode, jrHandoffMove } from "./jr-handoff";
 export { createDispatcher, Declined, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
 
-/** The fixed reply to set_goal and report_answer until the Help Ladder lands. */
-export const STAND_IN_MOVE: Move = {
-  step: "diagnose",
-  active_persona: "socrates",
-  instruction:
-    "Stand-in Move: ask the Student what they already know about the current Concept.",
-};
+function advance(event: LadderEvent) {
+  const previous = stageStore.getState().ladder;
+  const concept = previous.concepts[previous.conceptIndex];
+  if (event.type === "report_answer" && concept && event.args.concept !== concept) {
+    console.warn("[help ladder] applying answer to current Concept", {
+      reported: event.args.concept, current: concept,
+    });
+  }
+  const handoff = event.type === "report_answer" ? jrHandoffMode() : null;
+  if (event.type === "report_answer" && handoff) {
+    const move = jrHandoffMove({ ...event.args, concept: concept ?? event.args.concept }, handoff);
+    stageStore.applyMove({ ...previous, step: move.step, activePersona: move.active_persona });
+    return move;
+  }
+  const { state, move } = next(previous, event);
+  stageStore.applyMove(state);
+  return move;
+}
 
 export const dispatch = createDispatcher({
-  set_goal: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
-  report_answer: {
-    to: "help ladder (stand-in)",
-    // `?jr-handoff=1` (or `=a`) hands off to Socrates Jr. for the silent-turn spike (#10).
-    handle: (args) => {
-      const mode = jrHandoffMode();
-      return mode ? jrHandoffMove(args, mode) : STAND_IN_MOVE;
-    },
-  },
+  set_goal: { to: "help ladder", handle: (args) => advance({ type: "set_goal", args }) },
+  report_answer: { to: "help ladder", handle: (args) => advance({ type: "report_answer", args }) },
   draw: { to: "renderer", handle: ({ diagram }) => whiteboard.draw(diagram) },
   mark_gap: {
     to: "renderer",

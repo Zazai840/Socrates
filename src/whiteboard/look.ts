@@ -8,7 +8,7 @@ import type { Diagram, DiagramNode } from "@/contract";
 export type Color = NonNullable<DiagramNode["color"]>;
 
 /** Ink for the Student's drawings. */
-export const INK = "#1f2328";
+export const INK = "#303034";
 
 /** Tutor drawings (Nudge and Reveal): dashed outlines in Socrates blue. */
 export const TUTOR_INK = "#3b7dd8";
@@ -16,10 +16,10 @@ export const TUTOR_INK = "#3b7dd8";
 /** Shape fill per Contract colour. */
 export const FILL: Record<Color, string> = {
   neutral: "transparent",
-  blue: "#a5d8ff",
-  green: "#b2f2bb",
-  red: "#ffc9c9",
-  yellow: "#ffec99",
+  blue: "#e1efff",
+  green: "#dff4e8",
+  red: "#fce4e4",
+  yellow: "#fff1c4",
 };
 
 /** Text colour per Contract colour, for `text` nodes (no shape to fill). */
@@ -49,10 +49,10 @@ export const EMPHASIS_STROKE_WIDTH = 4;
  */
 export const EMPHASIS_UNDERLINE = { inset: 4, overhang: 4 };
 
-/** Excalidraw's hand-drawn font family id (Excalifont). */
-export const FONT_FAMILY = 5;
-/** The CSS font stack Excalidraw uses for Excalifont, for measuring text. */
-export const FONT_STACK = "Excalifont, Xiaolai, sans-serif, Segoe UI Emoji";
+/** Excalidraw’s built-in Helvetica font family. */
+export const FONT_FAMILY = 2;
+/** The CSS font stack Excalidraw uses for Helvetica, for measuring text. */
+export const FONT_STACK = "Helvetica, Arial, sans-serif";
 export const LINE_HEIGHT = 1.25;
 
 export const FONT = {

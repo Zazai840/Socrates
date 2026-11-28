@@ -23,7 +23,7 @@ export function sendTypedLine(text: string): boolean {
 }
 
 export function pickMultipleChoice(option: MultipleChoiceOption): boolean {
-  const sent = voiceBridge.sendUserMessage(`I pick ${option.id}: ${option.label}`);
+  const sent = sendTypedLine(`I pick ${option.id}: ${option.label}`);
   if (sent) stageStore.clearMultipleChoice();
   return sent;
 }

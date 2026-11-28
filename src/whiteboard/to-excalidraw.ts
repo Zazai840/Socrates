@@ -8,10 +8,8 @@
  * Gap marks are `<diagram>:gap:<gap id>` plus `:open` for the "?", `:closed`
  * for the tick, `:label` for the label and `:leader` for the line to a
  * target the mark could not sit right next to),
- * and each element's hand-drawn wobble is seeded from its id, so redrawing the
- * the Whiteboard leaves unchanged elements looking exactly the same. Draw-in pacing
- * (#13) diffs the element lists by id, and `revealGroupOf` tells it which
- * elements belong together.
+ * so redrawing the board keeps element identity stable. Draw-in pacing
+ * (#13) diffs by id and uses revealGroupOf to reveal related elements together.
  *
  * Excalidraw is passed in rather than imported, because it only loads in the
  * browser.
@@ -87,7 +85,7 @@ function nodeSkeletons(d: PlacedDiagram, placed: PlacedNode): Skeleton[] {
     fillStyle: "solid",
     strokeWidth: node.emphasis ? EMPHASIS_STROKE_WIDTH : STROKE_WIDTH,
     strokeStyle: tutor ? "dashed" : "solid",
-    roughness: 1,
+    roughness: 0,
     roundness: shape.type === "rectangle" && !isText ? { type: 3 } : null,
     seed: seedOf(id),
     label: {
@@ -149,7 +147,7 @@ function edgeSkeleton(d: PlacedDiagram, placed: PlacedEdge): Skeleton {
     strokeColor: strokeFor(d.author),
     strokeWidth: STROKE_WIDTH,
     strokeStyle: edge.style,
-    roughness: 1,
+    roughness: 0,
     roundness: points.length > 2 ? { type: 2 } : null,
     seed: seedOf(id),
     endArrowhead: "arrow",
@@ -164,7 +162,7 @@ function edgeSkeleton(d: PlacedDiagram, placed: PlacedEdge): Skeleton {
   };
 }
 
-/** A Gap mark: a red "?" while open, a hand-drawn green tick once closed, then the label. */
+/** A Gap mark: a red "?" while open, a green tick once closed, then the label. */
 function gapSkeletons(d: PlacedDiagram, placed: PlacedGap): Skeleton[] {
   const { gap, glyph, label, leader } = placed;
   const id = gapElementId(d.id, gap.id);
@@ -182,7 +180,7 @@ function gapSkeletons(d: PlacedDiagram, placed: PlacedGap): Skeleton[] {
         ] as never,
         strokeColor: color,
         strokeWidth: GAP_TICK_WIDTH,
-        roughness: 1,
+        roughness: 0,
         roundness: null,
         seed: seedOf(`${id}:closed`),
       }
@@ -211,7 +209,7 @@ function gapSkeletons(d: PlacedDiagram, placed: PlacedGap): Skeleton[] {
           strokeColor: color,
           strokeWidth: 1.5,
           strokeStyle: "dotted",
-          roughness: 1,
+          roughness: 0,
           roundness: null,
           seed: seedOf(`${id}:leader`),
         },

@@ -1,9 +1,9 @@
 /**
- * Text measuring in the browser, in Excalidraw's hand-drawn font. Await
+ * Text measuring in the browser, in the board’s Helvetica stack. Await
  * `fontsReady()` first, or text measures in a fallback font and labels may not
  * fit their shapes.
  */
-import { FONT, FONT_STACK } from "./look";
+import { FONT_STACK } from "./look";
 import type { Measure } from "./layout";
 
 let context: CanvasRenderingContext2D | null = null;
@@ -15,15 +15,7 @@ export const measureText: Measure = (text, fontSize) => {
   return context.measureText(text).width;
 };
 
-/** Resolves once Excalidraw's font (registered by Excalidraw on mount) is loaded. */
+/** Wait for the browser to settle fonts before measuring board labels. */
 export async function fontsReady(): Promise<void> {
-  try {
-    await Promise.all(
-      [FONT.node, FONT.edge, FONT.iconLabel, FONT.gapGlyph, FONT.gapLabel].map((size) =>
-        document.fonts.load(`${size}px Excalifont`, "Aa"),
-      ),
-    );
-  } catch (error) {
-    console.warn("[whiteboard] font did not load; text may measure a little off", error);
-  }
+  await document.fonts.ready;
 }

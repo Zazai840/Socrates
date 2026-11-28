@@ -1,141 +1,24 @@
-/*
- * The sketching pencil's whole look: position, size, colours and motion.
- * A UI choice the owner may revisit; change it here only.
- */
-.pencil {
-  --pencil-ink: #3a3f46;
-  --pencil-scribble: #8a8f96;
-  --pencil-body: #f2c94c;
-  --pencil-wood: #ecd3ad;
-  --pencil-ferrule: #c3c7cc;
-  --pencil-eraser: #e99a9a;
-  --pencil-cycle: 1.4s;
-
+.indicator {
   position: absolute;
-  top: 10px;
-  right: 38px;
+  top: 16px;
+  right: 18px;
   z-index: 3;
-  width: 64px;
-  height: 40px;
   pointer-events: none;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #65656c;
+  font-size: 13px;
 }
-
-.pencil[data-visible="true"] {
-  opacity: 1;
-  transform: none;
+.dots { display: flex; gap: 3px; }
+.dots i {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: pulse 1s ease-in-out infinite alternate;
 }
-
-.scribble,
-.tool {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-}
-
-.scribble {
-  width: 64px;
-  height: 40px;
-}
-
-.scribble path {
-  fill: none;
-  stroke: var(--pencil-scribble);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: scribble var(--pencil-cycle) ease-in-out infinite;
-}
-
-.tool {
-  width: 32px;
-  height: 32px;
-  offset-rotate: 0deg;
-  offset-anchor: 2px 30px;
-  animation: trace var(--pencil-cycle) ease-in-out infinite;
-}
-
-.tool path,
-.tool rect {
-  stroke: var(--pencil-ink);
-  stroke-width: 1.1;
-  stroke-linejoin: round;
-}
-
-.body {
-  fill: var(--pencil-body);
-}
-
-.wood {
-  fill: var(--pencil-wood);
-}
-
-.lead {
-  fill: var(--pencil-ink);
-}
-
-.ferrule {
-  fill: var(--pencil-ferrule);
-}
-
-.eraser {
-  fill: var(--pencil-eraser);
-}
-
-.pencil:not([data-visible="true"]) .scribble path,
-.pencil:not([data-visible="true"]) .tool {
-  animation-play-state: paused;
-}
-
-/* Draw the line, hold it, then lift it away before the next pass. */
-@keyframes scribble {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  70% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-
-/* The pencil tip follows the line as it is drawn, then slides back. */
-@keyframes trace {
-  0% {
-    offset-distance: 0%;
-  }
-  70% {
-    offset-distance: 100%;
-  }
-  100% {
-    offset-distance: 0%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scribble path {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .tool {
-    animation: none;
-    offset-distance: 100%;
-  }
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.dots i:nth-child(2) { animation-delay: 120ms; }
+.dots i:nth-child(3) { animation-delay: 240ms; }
+@keyframes pulse { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }

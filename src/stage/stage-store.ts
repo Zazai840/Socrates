@@ -1,11 +1,10 @@
 /**
  * The stage store: what the stage UI shows, outside React so the dispatcher
- * can write to it from anywhere. Builder B's stage UI reads it with
- * `useStage()` and extends `StageState` (Active Persona, current step, Goal
- * progress, caption).
+ * can write to it from anywhere. Stage components subscribe with `useStage()`.
  */
 import { useSyncExternalStore } from "react";
 import type { ShowChoicesArgs } from "@/contract";
+import { initialLadder, type LadderState } from "@/help-ladder";
 import { playHm } from "./hm-sound";
 
 export type ThoughtBubble = {
@@ -15,13 +14,16 @@ export type ThoughtBubble = {
 };
 
 export type StageState = {
+  ladder: LadderState;
   /** The latest Thought Bubble from Socrates Jr., or none yet. */
   thoughtBubble: ThoughtBubble | null;
   /** The Multiple Choice currently offered, or none. */
   multipleChoice: ShowChoicesArgs | null;
 };
 
-const initialState: StageState = { thoughtBubble: null, multipleChoice: null };
+const initialState: StageState = {
+  ladder: initialLadder, thoughtBubble: null, multipleChoice: null,
+};
 
 let state = initialState;
 const listeners = new Set<() => void>();
@@ -48,8 +50,26 @@ export const stageStore = {
     update({ multipleChoice });
   },
 
+  applyMove(ladder: LadderState) {
+    update({
+      ladder,
+      multipleChoice: null,
+      thoughtBubble: ladder.activePersona === "jr" ? state.thoughtBubble : null,
+    });
+  },
+
+  clearSelectedChoice(transcript: string) {
+    const normalize = (line: string) => line.trim().toLowerCase().replace(/[.!]+$/, "").trim();
+    const answer = normalize(transcript);
+    const selected = state.multipleChoice?.options.some(({ id, label }) => {
+      const letter = normalize(id);
+      return [letter, `option ${letter}`, `i pick ${letter}`, normalize(label)].includes(answer);
+    });
+    if (selected) update({ multipleChoice: null });
+  },
+
   clearMultipleChoice() {
-    update({ multipleChoice: null });
+    if (state.multipleChoice) update({ multipleChoice: null });
   },
 
   reset() {

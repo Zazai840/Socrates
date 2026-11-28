@@ -11,15 +11,20 @@ import { useVoice } from "@/voice/voice-bridge";
  * clickable in a live session and send "I pick B: <label>".
  */
 export function DebugLine({ lastLine }: { lastLine: Line | null }) {
-  const { thoughtBubble, multipleChoice } = useStage();
-  const connected = useVoice().status === "connected";
+  const { ladder, thoughtBubble, multipleChoice } = useStage();
+  const { status, replyText } = useVoice();
+  const connected = status === "connected";
 
   return (
     <dl className="debug-line" aria-label="Debug">
       <div>
+        <dt>Step / Active Persona</dt>
+        <dd>{ladder.step} / {ladder.activePersona}</dd>
+      </div>
+      <div>
         <dt>Last line</dt>
         <dd data-testid="debug-last-line">
-          {lastLine ? `${SPEAKER[lastLine.who]}: ${lastLine.text}` : "-"}
+          {lastLine ? `${SPEAKER[lastLine.who]}: ${lastLine.text}` : replyText ? `Socrates: ${replyText}` : "-"}
         </dd>
       </div>
       <div>

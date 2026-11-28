@@ -11,6 +11,7 @@
  * Remove this file when Builder B's Help Ladder (#18) lands.
  */
 import type { Move, ReportAnswerArgs } from "@/contract";
+import { instructionFor } from "@/teaching/instructions";
 
 export type JrHandoffMode = "plain" | "fallback-a";
 
@@ -24,7 +25,7 @@ export function jrHandoffMode(): JrHandoffMode | null {
 }
 
 export function jrHandoffMove(
-  { concept }: ReportAnswerArgs,
+  { concept, summary }: ReportAnswerArgs,
   mode: JrHandoffMode,
 ): Move {
   const ask =
@@ -33,10 +34,10 @@ export function jrHandoffMove(
   return {
     step: "teach_back",
     active_persona: "jr",
-    instruction:
+    instruction: instructionFor("teach_back", { concept, summary }) + " " + (
       mode === "plain"
         ? `Socrates Jr. is now the Active Persona. Call jr_says: in its text, ${ask}`
         : "Socrates Jr. is now the Active Persona. Respond only with a jr_says call and say nothing: " +
-          `no spoken words at all. In the jr_says text, ${ask}`,
+          `no spoken words at all. In the jr_says text, ${ask}`),
   };
 }

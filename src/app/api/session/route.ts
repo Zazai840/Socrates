@@ -4,13 +4,14 @@
  * Returns `{ signedUrl, systemPrompt, firstMessage }`. The signed URL comes
  * from ElevenLabs using the API key and Agent ID in server-side environment
  * variables; the key never leaves the server. The system prompt and first
- * message are read from `src/prompts/` on every request, so editing those
- * files changes the next session without a rebuild or a dashboard edit.
+ * message are read from `src/teaching/words.json` on every request, so editing the
+ * file changes the next session without a rebuild or a dashboard edit.
  *
  * Errors are `{ error, message }` with `message` fit to show on the page.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { sessionWords } from "@/teaching/instructions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,15 +29,11 @@ export type SessionError = {
 const SIGNED_URL_ENDPOINT =
   "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url";
 
-const PROMPTS_DIR = path.join(process.cwd(), "src", "prompts");
+const WORDS_FILE = path.join(process.cwd(), "src", "teaching", "words.json");
 
 function fail(status: number, body: SessionError): Response {
   console.error(`[session route] ${body.error}: ${body.message}`);
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-async function readPrompt(file: string): Promise<string> {
-  return (await readFile(path.join(PROMPTS_DIR, file), "utf8")).trim();
 }
 
 export async function GET(): Promise<Response> {
@@ -56,14 +53,11 @@ export async function GET(): Promise<Response> {
   let systemPrompt: string;
   let firstMessage: string;
   try {
-    [systemPrompt, firstMessage] = await Promise.all([
-      readPrompt("system-prompt.md"),
-      readPrompt("first-message.md"),
-    ]);
+    ({ systemPrompt, firstMessage } = sessionWords(JSON.parse(await readFile(WORDS_FILE, "utf8"))));
   } catch (error) {
     return fail(500, {
       error: "prompts_missing",
-      message: `Could not read the prompt files in src/prompts: ${String(error)}`,
+      message: `Could not read src/teaching/words.json: ${String(error)}`,
     });
   }
 
