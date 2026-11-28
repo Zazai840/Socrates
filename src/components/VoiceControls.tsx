@@ -1,26 +1,28 @@
 "use client";
 
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
+import { TextBox } from "./TextBox";
 
 const statusLabels = {
-  disconnected: "",
+  disconnected: "Mic off",
   connecting: "Connecting…",
   connected: "Listening",
   disconnecting: "Ending…",
 } as const;
 
-export function VoiceControls() {
-  const { status, isSpeaking, textOnly } = useVoice();
-  let label: string = statusLabels[status];
-  if (status === "connected" && textOnly) label = "Typing";
-  else if (isSpeaking) label = "Socrates is speaking";
+export function VoiceControls({ endReplay }: { endReplay?: () => void }) {
+  const { status, textOnly } = useVoice();
+  const micOn = status === "connected" && !textOnly && !endReplay;
+  const label = endReplay ? "Replay" : textOnly && status === "connected" ? "Typing" : statusLabels[status];
 
   return (
-    <>
-      <span aria-live="polite" data-testid="voice-status">{label}</span>
-      <button type="button" disabled={status === "disconnecting"} onClick={() => void voiceBridge.end()}>
-        End session
+    <div className="typing-bar">
+      <span className="mic-status" data-on={micOn} role="status" data-testid="voice-status">{label}</span>
+      <TextBox />
+      <button type="button" className="end-button" disabled={status === "disconnecting"}
+        onClick={endReplay ?? (() => void voiceBridge.end())}>
+        End
       </button>
-    </>
+    </div>
   );
 }

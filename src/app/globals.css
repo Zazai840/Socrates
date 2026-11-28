@@ -155,7 +155,31 @@ button:active { transform: scale(.97); }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
+  min-height: 1.5em;
+  line-height: 1.5;
+  font-size: clamp(17px, 1.3vw, 21px);
+  color: var(--muted);
+}
+.session-caption strong { color: #245fac; }
+.typing-bar { display: flex; align-items: center; gap: 12px; }
+.mic-status { display: inline-flex; gap: 8px; align-items: center; font-size: 16px; white-space: nowrap; }
+.mic-status::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+.mic-status[data-on="true"]::before { background: #218048; border-color: #218048; }
+.typing-bar + .playback-controls { margin-top: 8px; }
+.end-button {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
 }
 .playback-controls { display: flex; align-items: center; gap: 8px; }
 .playback-controls button, .session-details button {
@@ -188,7 +212,8 @@ button:active { transform: scale(.97); }
 .text-box {
   display: flex;
   gap: 8px;
-  max-width: 720px;
+  flex: 1;
+  min-width: 0;
 }
 
 .text-box input {
@@ -200,7 +225,7 @@ button:active { transform: scale(.97); }
   background: var(--whiteboard);
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .text-box input::placeholder {
@@ -208,7 +233,7 @@ button:active { transform: scale(.97); }
 }
 
 .text-box input:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
+  outline: 3px solid #245fac;
   outline-offset: 1px;
   border-color: var(--socrates-blue);
 }
@@ -222,10 +247,10 @@ button:active { transform: scale(.97); }
   padding: 8px 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--socrates-blue);
+  background: #2866b7;
   color: white;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -237,7 +262,7 @@ button:active { transform: scale(.97); }
 
 .text-box button:focus-visible,
 .debug-choice:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
+  outline: 3px solid #245fac;
   outline-offset: 2px;
 }
 

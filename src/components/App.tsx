@@ -8,7 +8,6 @@ import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { board } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
 import { StartScreen } from "./StartScreen";
-import { TextBox } from "./TextBox";
 import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
@@ -21,7 +20,7 @@ function speedFromUrl(): number {
 
 export function App() {
   const { ladder } = useStage();
-  const { status, error } = useVoice();
+  const { status, error, replyText, replyStreaming } = useVoice();
   const [demo, setDemo] = useState(false);
   const live = status !== "disconnected";
   const debug = useRef<HTMLDialogElement>(null);
@@ -67,9 +66,16 @@ export function App() {
     }
   }
 
-  function stop() {
+  function endReplay() {
     playback.current?.abort();
+    setDemo(false);
+    setLastLine(null);
+    stageStore.reset();
   }
+
+  const teachBack = ladder.step === "teach_back";
+  const caption = demo ? lastLine?.text : replyText;
+  const speaker = demo && lastLine?.who === "student" ? "Student" : "Socrates";
 
   return (
     <main className="stage" aria-label="Socratic Whiteboard Tutor">
@@ -80,23 +86,20 @@ export function App() {
         <footer className="stage-ledge">
           <div className="session-controls">
             {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
-            {demo && lastLine && (
-              <p className="session-caption" aria-live="polite">
-                {lastLine.who === "socrates" ? "Socrates" : "Student"}: {lastLine.text}
-              </p>
+            {(live || demo) && (
+              <>
+                <p className="session-caption" role="status" aria-live="polite" aria-atomic="true"
+                  aria-busy={!demo && !teachBack && replyStreaming}>
+                  {teachBack ? "Socrates is listening while you teach Socrates Jr." : caption && (
+                    <><strong>{speaker}:</strong> {caption}</>
+                  )}
+                </p>
+                <VoiceControls endReplay={demo ? endReplay : undefined} />
+              </>
             )}
-            {live && <TextBox />}
             <div className="playback-controls">
-              {live ? (
-                <VoiceControls />
-              ) : (
-                <>
-                  <button type="button" onClick={playing ? stop : play}>
-                    {playing ? "Stop fake session" : "Play fake session"}
-                  </button>
-                  {demo && !playing && <button type="button" onClick={startLive}>Start talking</button>}
-                </>
-              )}
+              {!live && !playing && <button type="button" onClick={play}>Play fake session</button>}
+              {demo && !playing && <button type="button" onClick={startLive}>Start talking</button>}
               {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
             </div>
           </div>
