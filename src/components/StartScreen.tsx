@@ -10,7 +10,7 @@ export function StartScreen({ onStart }: { onStart: () => void }) {
         </svg>
         Start talking
       </button>
-      <small id="start-note">Preview plays a recorded session. Live sessions will support microphone and typing.</small>
+      <small id="start-note">Uses your microphone.</small>
     </section>
   );
 }

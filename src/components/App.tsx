@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { stageStore, useStage } from "@/stage/stage-store";
+import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { DebugLine } from "./DebugLine";
 import { StartScreen } from "./StartScreen";
 import { TutorLedge } from "./TutorLedge";
+import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
 
 /** Playback speed from the page URL, e.g. `/?speed=10` for quick checks. */
@@ -17,21 +19,34 @@ function speedFromUrl(): number {
 
 export function App() {
   const { ladder } = useStage();
-  const [started, setStarted] = useState(false);
+  const { status, error } = useVoice();
+  const [demo, setDemo] = useState(false);
+  const live = status !== "disconnected";
   const debug = useRef<HTMLDialogElement>(null);
   const [playing, setPlaying] = useState(false);
   const [lastLine, setLastLine] = useState<Line | null>(null);
   const playback = useRef<AbortController | null>(null);
 
-  useEffect(() => () => playback.current?.abort(), []);
+  useEffect(() => () => {
+    playback.current?.abort();
+    if (voiceBridge.getState().status !== "disconnected") void voiceBridge.end();
+  }, []);
+
+  function startLive() {
+    if (playback.current || voiceBridge.getState().status !== "disconnected") return;
+    stageStore.reset();
+    setDemo(false);
+    setLastLine(null);
+    void voiceBridge.start();
+  }
 
   async function play() {
-    if (playback.current) return;
+    if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
     setLastLine(null);
-    setStarted(true);
+    setDemo(true);
     setPlaying(true);
     try {
       await playFakeSession(fakeSession, {
@@ -56,22 +71,30 @@ export function App() {
     <main className="stage" aria-label="Socratic Whiteboard Tutor">
       <section className="stage-frame" aria-label="Whiteboard stage">
         <div className="stage-surface">
-          {started ? <Whiteboard /> : <StartScreen onStart={play} />}
+          {live || demo ? <Whiteboard /> : <StartScreen onStart={startLive} />}
         </div>
         <footer className="stage-ledge">
-          {started && (
-            <div className="session-controls">
+          <div className="session-controls">
+            {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
+            {demo && lastLine && (
               <p className="session-caption" aria-live="polite">
-                {lastLine ? `${lastLine.who === "socrates" ? "Socrates" : "Student"}: ${lastLine.text}` : "Starting the recorded session…"}
+                {lastLine.who === "socrates" ? "Socrates" : "Student"}: {lastLine.text}
               </p>
-              <div className="playback-controls">
-                <button type="button" onClick={playing ? stop : play}>
-                  {playing ? "Stop fake session" : "Play fake session"}
-                </button>
-                <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>
-              </div>
+            )}
+            <div className="playback-controls">
+              {live ? (
+                <VoiceControls />
+              ) : (
+                <>
+                  <button type="button" onClick={playing ? stop : play}>
+                    {playing ? "Stop fake session" : "Play fake session"}
+                  </button>
+                  {demo && !playing && <button type="button" onClick={startLive}>Start talking</button>}
+                </>
+              )}
+              {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
             </div>
-          )}
+          </div>
           <TutorLedge active={ladder.activePersona} />
         </footer>
       </section>

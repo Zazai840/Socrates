@@ -111,7 +111,7 @@ button:active { transform: scale(.97); }
   white-space: nowrap;
   margin: 0 0 12px;
 }
-.playback-controls { display: flex; gap: 8px; }
+.playback-controls { display: flex; align-items: center; gap: 8px; }
 .playback-controls button, .session-details button {
   padding: 8px 14px;
   border: 1px solid var(--whiteboard-edge);
@@ -128,3 +128,5 @@ button:active { transform: scale(.97); }
   .tutor { transition: opacity 150ms linear; }
   button:active { transform: none; }
 }
+
+.voice-error { color: #a02018; }

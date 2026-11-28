@@ -20,10 +20,11 @@ export function instructionFor(step: Step, context: InstructionContext = {}): st
   ].filter(Boolean).join("\n");
 }
 
-// Builder A's voice bridge uses these two strings as session overrides.
-export const firstMessage = words.firstMessage;
-export const systemPrompt = [
-  ...words.systemPrompt,
-  words.jrVoice,
-  words.steps.goal,
-].join("\n\n");
+export function sessionWords(source: typeof words) {
+  return {
+    firstMessage: source.firstMessage,
+    systemPrompt: [...source.systemPrompt, source.jrVoice, source.steps.goal].join("\n\n"),
+  };
+}
+
+export const { firstMessage, systemPrompt } = sessionWords(words);
