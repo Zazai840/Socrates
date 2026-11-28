@@ -2,7 +2,7 @@ import { next, type LadderEvent } from "@/help-ladder";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
 import { createDispatcher, DroppedCall } from "./dispatcher";
-import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
+import { jrHandoffMode, jrHandoffMove } from "./jr-handoff";
 
 export { createDispatcher, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
@@ -15,8 +15,9 @@ function advance(event: LadderEvent) {
       reported: event.args.concept, current: concept,
     });
   }
-  if (event.type === "report_answer" && jrHandoffEnabled()) {
-    const move = jrHandoffMove({ ...event.args, concept: concept ?? event.args.concept });
+  const handoff = event.type === "report_answer" ? jrHandoffMode() : null;
+  if (event.type === "report_answer" && handoff) {
+    const move = jrHandoffMove({ ...event.args, concept: concept ?? event.args.concept }, handoff);
     stageStore.applyMove({ ...previous, step: move.step, activePersona: move.active_persona });
     return move;
   }

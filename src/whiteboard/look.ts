@@ -42,6 +42,12 @@ export const GAP_TICK_WIDTH = 3;
 
 export const STROKE_WIDTH = 2;
 export const EMPHASIS_STROKE_WIDTH = 4;
+/**
+ * Emphasis on a `text` node (no outline to thicken): an underline at
+ * EMPHASIS_STROKE_WIDTH, `inset` px above the bottom of the node's box and
+ * reaching `overhang` px past the text on each side.
+ */
+export const EMPHASIS_UNDERLINE = { inset: 4, overhang: 4 };
 
 /** Excalidraw’s built-in Helvetica font family. */
 export const FONT_FAMILY = 2;

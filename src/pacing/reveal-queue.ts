@@ -13,29 +13,30 @@
  * - a new element waits in the queue (in the scene at opacity 0, so the board
  *   can be zoomed to fit its final size) and then fades in.
  *
- * New elements reveal in groups: a shape with its bound label and its
- * `:caption`, or an arrow with its label. An arrow waits until both shapes
+ * New elements reveal in groups (see `revealGroupOf`): a shape with its
+ * label, caption and emphasis underline, an arrow with its label, or a Gap
+ * mark (glyph, label and leader line). An arrow waits until both shapes
  * it connects have started to appear, and is revealed as soon as they have, so
  * a diagram builds as "A, B, A -> B, C, B -> C".
  *
  * Pacing: while Socrates speaks, each reveal lands on the start of one of his
- * words (from the voice bridge's audio timing events), at least MIN_GAP_MS and
- * at most MAX_GAP_MS after the previous one. When he is silent (or in the fake
- * session) the reveals are SILENT_GAP_MS apart.
+ * words (from the voice bridge's audio timing events), at least
+ * MIN_INTERVAL_MS and at most MAX_INTERVAL_MS after the previous one. When he
+ * is silent (or in the fake session) the reveals are SILENT_INTERVAL_MS apart.
  */
-import type { BoardElements } from "@/whiteboard";
+import { revealGroupOf, type BoardElements } from "@/whiteboard";
 import { voiceBridge, type AudioTiming } from "@/voice/voice-bridge";
 
 type Element = BoardElements[number];
 
 /** How long one element takes to fade in. */
 const FADE_MS = 220;
-/** Gap between reveals when Socrates is silent. */
-const SILENT_GAP_MS = 150;
+/** Time between reveals when Socrates is silent. */
+const SILENT_INTERVAL_MS = 150;
 /** While he speaks: never closer than this... */
-const MIN_GAP_MS = 120;
+const MIN_INTERVAL_MS = 120;
 /** ...and never further apart than this, even if no word starts in between. */
-const MAX_GAP_MS = 450;
+const MAX_INTERVAL_MS = 450;
 
 export type RevealQueueOptions = {
   /** Put these elements on the canvas. Called on every change and fade frame. */
@@ -58,14 +59,10 @@ function groupNew(target: BoardElements, isNew: (id: string) => boolean): Group[
   const ids = new Set(target.map((el) => el.id));
 
   function leaderOf(el: Element): string {
-    if (el.type === "text" && el.containerId && ids.has(el.containerId) && isNew(el.containerId)) {
-      return el.containerId;
-    }
-    if (el.id.endsWith(":caption")) {
-      const owner = el.id.slice(0, -":caption".length);
-      if (ids.has(owner) && isNew(owner)) return owner;
-    }
-    return el.id;
+    const group = revealGroupOf(el.id);
+    // A part whose owner is already shown (a label added later) is new on its own.
+    if (group !== el.id && ids.has(group) && !isNew(group)) return el.id;
+    return group;
   }
 
   for (const el of target) {
@@ -172,12 +169,12 @@ export function createRevealQueue({ render, onBusyChange }: RevealQueueOptions):
     beats = beats.filter((b) => b > now - 50);
     let at: number;
     if (voiceBridge.getState().isSpeaking) {
-      const earliest = lastRevealAt + MIN_GAP_MS;
+      const earliest = lastRevealAt + MIN_INTERVAL_MS;
       const beat = beats.find((b) => b >= earliest);
-      at = Math.min(beat ?? Infinity, lastRevealAt + MAX_GAP_MS);
+      at = Math.min(beat ?? Infinity, lastRevealAt + MAX_INTERVAL_MS);
       at = Math.max(at, earliest);
     } else {
-      at = lastRevealAt + SILENT_GAP_MS;
+      at = lastRevealAt + SILENT_INTERVAL_MS;
     }
     timer = setTimeout(() => {
       timer = null;

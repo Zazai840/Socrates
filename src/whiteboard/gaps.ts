@@ -1,10 +1,12 @@
 /**
  * Gap marks: where each Gap's "?" (or tick, once closed) and short label go.
  *
- * A mark sits beside its target: a node, or the midpoint of an edge (beside
- * the edge's label when it has one). It is placed after the Diagram's nodes
- * and arrows, in free space: never on a shape, a label, an arrow or another
- * mark. Nodes never move to make room, so a Gap never disturbs the drawing.
+ * A mark sits beside its target: a node, or an edge (beside the edge's label
+ * when it has one, else beside a point near the arrow's middle). Where it
+ * can, it sits closer to its target than to any other node, or points at its
+ * arrow with a clearly visible leader, so it does not read as another node's.
+ * It is placed after the Diagram's nodes and arrows, in free space: never on
+ * a shape, a label, an arrow or another mark. Nodes never move to make room, so a Gap never disturbs the drawing.
  * When the nearest free spot is not right next to the target, a thin leader
  * line joins the mark to it, so a crowded mark still reads as attached.
  * When the Diagram re-lays out the mark is placed again, on the same side of
@@ -16,7 +18,6 @@ import { FONT, LINE_HEIGHT } from "./look";
 import {
   boundsOf,
   inflate,
-  midpointOf,
   rectsOverlap,
   segmentHitsRect,
   segmentsCross,
@@ -27,6 +28,7 @@ import {
   type PlacedNode,
   type Point,
   type Rect,
+  unionOf,
 } from "./layout";
 
 /** A Gap as the layout needs it. */
@@ -54,7 +56,28 @@ const CLEAR = { node: 6, label: 6, arrow: 8, mark: 10, leader: 4 };
  */
 const LEADER_FROM = { shape: 32, point: 14 };
 
-const GLYPH_GAP = 4;
+/**
+ * Where along an unlabelled arrow its mark may point, as fractions of the
+ * arrow's length, preferred first. A short arrow often has no room by its
+ * middle, so the mark may point a little to either side of it.
+ */
+const EDGE_POINTS = [0.5, 0.4, 0.6, 0.3, 0.7];
+/** A mark's middle must be at least this much closer to its target than to any other node. */
+const OWN_MARGIN = 8;
+/** A leader at least this long reads as a pointer, not a stray tick. */
+const VISIBLE_LEADER = 24;
+/**
+ * Search passes, in order: [must be closer to its target than to other nodes,
+ * leader may cross other arrows]. Later passes are fallbacks for crowded spots.
+ */
+const PASSES: [boolean, boolean][] = [
+  [true, false],
+  [true, true],
+  [false, false],
+  [false, true],
+];
+
+const GLYPH_SPACING = 4;
 const GLYPH_MIN_WIDTH = 24;
 
 /** The mark's size and inner layout, relative to its top-left corner. */
@@ -62,13 +85,13 @@ function sizeMark(gap: GapSpec, measure: Measure) {
   const glyphW = Math.max(GLYPH_MIN_WIDTH, Math.ceil(measure("?", FONT.gapGlyph)));
   const glyphH = Math.ceil(FONT.gapGlyph * LINE_HEIGHT);
   const label = wrap(gap.label, 150, FONT.gapLabel, measure);
-  const w = glyphW + GLYPH_GAP + label.w;
+  const w = glyphW + GLYPH_SPACING + label.w;
   const h = Math.max(glyphH, label.h);
   return {
     w,
     h,
     glyph: { x: 0, y: (h - glyphH) / 2, w: glyphW, h: glyphH },
-    label: { ...label, box: { x: glyphW + GLYPH_GAP, y: (h - label.h) / 2, w: label.w, h: label.h } },
+    label: { ...label, box: { x: glyphW + GLYPH_SPACING, y: (h - label.h) / 2, w: label.w, h: label.h } },
   };
 }
 
@@ -117,16 +140,7 @@ function arrowPath(points: Point[]): Point[] {
 
 /** The drawn part of a node: its shape, and an icon's caption (not the empty room kept above an icon). */
 function bodyOf(n: PlacedNode): Rect {
-  if (!n.below) return n.shape;
-  const b = n.below.box;
-  const x = Math.min(n.shape.x, b.x);
-  const y = Math.min(n.shape.y, b.y);
-  return {
-    x,
-    y,
-    w: Math.max(n.shape.x + n.shape.w, b.x + b.w) - x,
-    h: Math.max(n.shape.y + n.shape.h, b.y + b.h) - y,
-  };
+  return n.below ? unionOf([n.shape, n.below.box]) : n.shape;
 }
 
 /** The closest pair of points between two rectangles (a point is a 0 by 0 rectangle). */
@@ -143,6 +157,29 @@ function closestPoints(a: Rect, b: Rect): [Point, Point] {
     { x: ax, y: ay },
     { x: bx, y: by },
   ];
+}
+
+/** The shortest distance between two rectangles. */
+function distance(a: Rect, b: Rect): number {
+  const [p, q] = closestPoints(a, b);
+  return Math.hypot(q.x - p.x, q.y - p.y);
+}
+
+/** Points at these fractions of a path's length. */
+function alongPath(path: Point[], fractions: number[]): Point[] {
+  const lengths = path.map((p, i) => (i === 0 ? 0 : Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y)));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  return fractions.map((f) => {
+    let left = f * total;
+    for (let i = 1; i < path.length; i += 1) {
+      if (left <= lengths[i] || i === path.length - 1) {
+        const t = lengths[i] === 0 ? 0 : Math.min(1, left / lengths[i]);
+        return { x: path[i - 1].x + (path[i].x - path[i - 1].x) * t, y: path[i - 1].y + (path[i].y - path[i - 1].y) * t };
+      }
+      left -= lengths[i];
+    }
+    return path[0];
+  });
 }
 
 /** A leader from the mark to its target, a little short of both, or none when the mark is close. */
@@ -163,6 +200,7 @@ export function placeGaps(d: PlacedDiagram, gaps: GapSpec[], measure: Measure, s
   const bodies = d.nodes.map((n) => ({ id: n.node.id, rect: inflate(bodyOf(n), CLEAR.node) }));
   const labels = d.edges.flatMap((e) => (e.label ? [{ id: e.edge.id, rect: inflate(e.label.box, CLEAR.label) }] : []));
   const arrows = d.edges.map((e) => ({ id: e.edge.id, path: arrowPath(e.points) }));
+  const shapes = d.nodes.map((n) => ({ id: n.node.id, rect: bodyOf(n) }));
   const marks: Rect[] = [];
 
   const pathHits = (path: Point[], r: Rect) => path.some((p, i) => i > 0 && segmentHitsRect(path[i - 1], p, r));
@@ -195,37 +233,52 @@ export function placeGaps(d: PlacedDiagram, gaps: GapSpec[], measure: Measure, s
     const node = d.nodes.find((n) => n.node.id === gap.target);
     const edge = node ? undefined : d.edges.find((e) => e.edge.id === gap.target);
     if (!node && !edge) continue;
-    let anchor: Rect;
-    if (node) {
-      anchor = bodyOf(node);
-    } else if (edge!.label) {
-      anchor = edge!.label.box;
-    } else {
-      const mid = midpointOf(edge!.points);
-      anchor = { x: mid.x, y: mid.y, w: 0, h: 0 };
-    }
+    const anchors: Rect[] = node
+      ? [bodyOf(node)]
+      : edge!.label
+        ? [edge!.label.box]
+        : alongPath(arrowPath(edge!.points), EDGE_POINTS).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }));
     const order = node ? NODE_SIDES : EDGE_SIDES;
     const size = sizeMark(gap, measure);
 
     const previous = sides.get(gap.id);
-    const tries: [Side, number][] = [
-      ...(previous ? DISTANCES.filter((dist) => dist <= KEEP_SIDE_WITHIN).map((dist) => [previous, dist] as [Side, number]) : []),
-      ...DISTANCES.flatMap((dist) => order.map((side) => [side, dist] as [Side, number])),
+    const tries: [Side, number, Rect][] = [
+      ...(previous
+        ? DISTANCES.filter((dist) => dist <= KEEP_SIDE_WITHIN).map((dist) => [previous, dist, anchors[0]] as [Side, number, Rect])
+        : []),
+      ...DISTANCES.flatMap((dist) =>
+        anchors.flatMap((anchor) => order.map((side) => [side, dist, anchor] as [Side, number, Rect])),
+      ),
     ];
+    /**
+     * Does the mark clearly belong to its target? Its middle is closer to the
+     * target than to any other node, or, for a point on an arrow, a leader
+     * long enough to see points at the arrow.
+     */
+    const owned = (r: Rect, anchor: Rect, leader: [Point, Point] | undefined) => {
+      if (anchor.w === 0 && anchor.h === 0 && leader) {
+        const [a, b] = leader;
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= VISIBLE_LEADER) return true;
+      }
+      const mid = { x: r.x + r.w / 2, y: r.y + r.h / 2, w: 0, h: 0 };
+      const own = distance(mid, anchor);
+      return shapes.every((b) => b.id === gap.target || distance(mid, b.rect) > own + OWN_MARGIN);
+    };
     let box: Rect | undefined;
     let leader: [Point, Point] | undefined;
-    for (const crossArrows of [false, true]) {
-      for (const [side, dist] of tries) {
-        const r = at(side, anchor, size.w, size.h, dist);
-        const l = leaderFor(r, anchor);
-        if (free(r, l, gap.target, crossArrows)) {
+    let anchor = anchors[0];
+    search: for (const [mustOwn, crossArrows] of PASSES) {
+      for (const [side, dist, a] of tries) {
+        const r = at(side, a, size.w, size.h, dist);
+        const l = leaderFor(r, a);
+        if (free(r, l, gap.target, crossArrows) && (!mustOwn || owned(r, a, l))) {
           box = r;
           leader = l;
+          anchor = a;
           sides.set(gap.id, side);
-          break;
+          break search;
         }
       }
-      if (box) break;
     }
     if (!box) {
       console.warn(`[whiteboard] no free space beside "${gap.target}" for Gap ${gap.id}; placed under the drawing`);

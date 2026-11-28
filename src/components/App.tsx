@@ -21,7 +21,7 @@ function speedFromUrl(): number {
 
 export function App() {
   const { ladder } = useStage();
-  const { status, error, replyText, spokenChunk, textOnly, replyStreaming } = useVoice();
+  const { status, error, replyText, spokenChunk, replyStreaming } = useVoice();
   const [demo, setDemo] = useState(false);
   const live = status !== "disconnected";
   const debug = useRef<HTMLDialogElement>(null);
@@ -87,7 +87,7 @@ export function App() {
   }
 
   const teachBack = ladder.step === "teach_back";
-  const caption = demo ? lastLine?.text : (!textOnly && spokenChunk) || replyText;
+  const caption = demo ? lastLine?.text : spokenChunk || replyText;
   const studentLine = demo && lastLine?.who === "student";
   const socratesLine = studentLine || teachBack ? "" : caption;
 

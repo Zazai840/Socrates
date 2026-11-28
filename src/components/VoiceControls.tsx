@@ -11,7 +11,8 @@ const statusLabels = {
 } as const;
 
 export function VoiceControls({ endReplay }: { endReplay?: () => void }) {
-  const { status, textOnly } = useVoice();
+  const { status, error } = useVoice();
+  const textOnly = error?.kind === "mic-denied";
   const micOn = status === "connected" && !textOnly && !endReplay;
   const label = endReplay ? "Replay" : textOnly && status === "connected" ? "Typing" : statusLabels[status];
 

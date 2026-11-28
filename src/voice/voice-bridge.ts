@@ -4,7 +4,9 @@
  *
  *   voiceBridge.start()                  ask the session route for a signed
  *                                        URL, open the mic, connect; if the
- *                                        mic is denied, reconnect text-only
+ *                                        mic is denied, reconnect with a
+ *                                        silent microphone (Socrates still
+ *                                        speaks; the Student types)
  *   voiceBridge.end()
  *   voiceBridge.sendUserMessage(text)    typed Student text or a Choice click;
  *                                        the agent replies
@@ -20,8 +22,7 @@
  *                                        transcript, or a typed line or
  *                                        Choice sent with sendUserMessage;
  *                                        for the sketching indicator
- *   voiceBridge.onSocratesLine(fn)       Socrates' finished reply text (the
- *                                        only reply signal when text-only)
+ *   voiceBridge.onSocratesLine(fn)       Socrates' finished reply text
  *   voiceBridge.onInterruption(fn)       the Student cut Socrates off
  *
  * Every client-tool call goes to the dispatcher; reply tools send its answer
@@ -40,14 +41,15 @@ import { TOOL_NAMES, type ToolName } from "@/contract";
 import { dispatch } from "@/dispatcher";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
+import { withSilentMicrophone } from "./silent-microphone";
 
 export type VoiceStatus = Status;
 
 export type VoiceError = {
   /**
    * "mic-denied": the Student refused the microphone (or has none). The
-   * bridge then reconnects text-only and keeps this error as the notice
-   * pointing to the text box. "setup": the session route could not give
+   * bridge then reconnects with a silent microphone, so Socrates still
+   * speaks, and keeps this error as the notice pointing to the text box. "setup": the session route could not give
    * a signed URL (missing env, bad key). "connection": the session failed to
    * start or dropped with an error.
    */
@@ -66,8 +68,6 @@ export type VoiceState = {
   isSpeaking: boolean;
   /** The last thing that went wrong, cleared on the next start. */
   error: VoiceError | null;
-  /** The session is text in, text out (no microphone, no audio). */
-  textOnly: boolean;
 };
 
 /** A chunk of Socrates' speech that just started playing. */
@@ -76,11 +76,6 @@ export type AudioTiming = {
   startedAt: number;
   /** The characters spoken in this chunk with start times and durations (ms, relative to startedAt). */
   alignment: AudioAlignmentEvent;
-};
-
-export type StartOptions = {
-  /** No microphone or audio: text in, text out. For the text box fallback (#14). */
-  textOnly?: boolean;
 };
 
 /** Tools whose reply the agent waits for. */
@@ -99,7 +94,6 @@ const initialState: VoiceState = {
   replyStreaming: false,
   isSpeaking: false,
   error: null,
-  textOnly: false,
 };
 
 let state = initialState;
@@ -124,8 +118,7 @@ function emitter<T>() {
 }
 
 const audioTiming = emitter<AudioTiming>();
-const userStoppedTalking = emitter<{ transcript: string }>();
-const interruption = emitter<void>();
+const userStoppedTalking = emitter<{ transcript: string }>();const interruption = emitter<void>();
 const socratesLine = emitter<{ text: string }>();
 
 let conversation: Conversation | null = null;
@@ -133,6 +126,24 @@ let conversation: Conversation | null = null;
 let sessionToken = 0;
 /** Audio events at or below this id were interrupted; drop their timings. */
 let lastInterruptedEventId = -1;
+
+/**
+ * Lines sent with sendUserMessage, already announced as "Student stopped
+ * talking". If the SDK echoes one back as a user message, that echo is
+ * dropped so the event fires once per turn. Stale entries expire.
+ */
+let pendingEchoes: { text: string; sentAt: number }[] = [];
+const ECHO_WINDOW_MS = 10_000;
+
+/** True (and forgets the line) when `message` is the echo of a line we sent. */
+function consumeEcho(message: string): boolean {
+  const now = performance.now();
+  pendingEchoes = pendingEchoes.filter((e) => now - e.sentAt < ECHO_WINDOW_MS);
+  const index = pendingEchoes.findIndex((e) => e.text === message.trim());
+  if (index < 0) return false;
+  pendingEchoes.splice(index, 1);
+  return true;
+}
 
 async function fetchSession(): Promise<SessionResponse> {
   let res: Response;
@@ -207,17 +218,17 @@ function resetSession(error: VoiceError | null = null) {
   update({ ...initialState, error });
 }
 
-async function start(options: StartOptions = {}): Promise<void> {
+async function start(): Promise<void> {
   if (conversation || state.status === "connecting") return;
-  await connect(options, null);
+  await connect(null);
 }
 
 /**
- * Open one session. `notice` is an error to keep showing while connecting,
- * used by the text-only retry after a denied microphone.
+ * Open one voice session. `micDenied` is the notice from a first try whose
+ * microphone was refused: this try then uses a silent microphone and keeps
+ * showing the notice.
  */
-async function connect(options: StartOptions, notice: VoiceError | null): Promise<void> {
-  const textOnly = options.textOnly ?? false;
+async function connect(micDenied: VoiceError | null): Promise<void> {
   const token = ++sessionToken;
   let disconnected = false;
   let disconnectError: VoiceError | null = null;
@@ -225,8 +236,9 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
   const isActive = () => token === sessionToken && !disconnected;
   let replyEventId = -1;
   let replyId: string | undefined;
-  update({ ...initialState, status: "connecting", error: notice, textOnly });
+  update({ ...initialState, status: "connecting", error: micDenied });
   lastInterruptedEventId = -1;
+  pendingEchoes = [];
 
   try {
     const [session, { Conversation }] = await Promise.all([
@@ -235,12 +247,10 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
       import("@elevenlabs/client"),
     ]);
     if (token !== sessionToken) return; // ended while fetching
-    const started = await Conversation.startSession({
+    let closeMic = () => {};
+    const startSession = () => Conversation.startSession({
       signedUrl: session.signedUrl,
       connectionType: "websocket",
-      // Only when true: any boolean goes out as the text-only override, which
-      // the dashboard must allow, so voice sessions leave it out.
-      ...(textOnly && { textOnly: true }),
       overrides: {
         agent: {
           prompt: { prompt: session.systemPrompt },
@@ -258,6 +268,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
         console.info(`${TAG} connected`, conversationId),
       onDisconnect: (details) => {
         console.info(`${TAG} disconnected`, details);
+        closeMic();
         if (!isActive()) return;
         disconnected = true;
         disconnectError = details.reason === "error" ? {
@@ -288,7 +299,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
         if (!isActive()) return;
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
         if (role === "user") {
-          userStoppedTalking.emit({ transcript: message });
+          if (!consumeEcho(message)) userStoppedTalking.emit({ transcript: message });
         } else if (event_id > lastInterruptedEventId && event_id >= replyEventId) {
           replyId = response_id;
           replyEventId = event_id;
@@ -312,8 +323,17 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
         audioTiming.emit({ startedAt: performance.now(), alignment });
       },
     });
+    let started: Conversation;
+    if (micDenied) {
+      const silent = await withSilentMicrophone(startSession);
+      started = silent.result;
+      closeMic = silent.close;
+    } else {
+      started = await startSession();
+    }
     if (!isActive()) {
       await started.endSession(); // ended while connecting
+      closeMic();
       if (token === sessionToken) resetSession(disconnectError);
       return;
     }
@@ -323,13 +343,13 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
     disconnected = true;
     conversation = null;
     const voiceErr = toVoiceError(error);
-    if (voiceErr.kind === "mic-denied" && !textOnly) {
-      // Keep the session going by typing. A signed URL serves one
-      // conversation, so this fetches a fresh one.
-      console.warn(`${TAG} microphone unavailable, retrying text-only`, error);
+    if (voiceErr.kind === "mic-denied" && !micDenied) {
+      // Keep the session going by typing, with Socrates still speaking.
+      // A signed URL serves one conversation, so this fetches a fresh one.
+      console.warn(`${TAG} microphone unavailable, retrying with a silent microphone`, error);
       stageStore.reset();
       board.reset();
-      await connect({ textOnly: true }, voiceErr);
+      await connect(voiceErr);
       return;
     }
     console.error(`${TAG} start failed (${voiceErr.kind})`, error);
@@ -342,6 +362,7 @@ async function end(): Promise<void> {
   update({ status: "disconnecting", replyText: "", replyStreaming: false });
   const current = conversation;
   conversation = null;
+  pendingEchoes = [];
   try {
     await current?.endSession();
   } catch (error) {
@@ -362,6 +383,7 @@ export const voiceBridge = {
   sendUserMessage(text: string): boolean {
     if (!conversation) return false;
     conversation.sendUserMessage(text);
+    pendingEchoes.push({ text: text.trim(), sentAt: performance.now() });
     userStoppedTalking.emit({ transcript: text });
     return true;
   },

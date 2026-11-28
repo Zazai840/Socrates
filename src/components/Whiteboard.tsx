@@ -6,7 +6,16 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createRevealQueue } from "@/pacing/reveal-queue";
 import { sketching } from "@/pacing/sketching";
-import { board, fontsReady, measureText, toElements, type BoardElements } from "@/whiteboard";
+import {
+  aspectOf,
+  board,
+  fontsReady,
+  measureText,
+  toElements,
+  zoomToFit,
+  type BoardElements,
+  type CommonBounds,
+} from "@/whiteboard";
 import { SketchingPencil } from "./SketchingPencil";
 
 // Excalidraw touches `window` on import, so it only loads in the browser.
@@ -15,14 +24,12 @@ const Excalidraw = dynamic(
   { ssr: false },
 );
 
-/** How much of the Whiteboard the board may cover, and the closest zoom. */
-const FIT = { viewportZoomFactor: 0.9, maxZoom: 1.25 };
-
 /**
  * The Whiteboard: an Excalidraw canvas the app draws on (the Student does
- * not). Redraws the board model whenever it changes and zooms to fit the
- * whole new board; the reveal queue then fades new elements in one at a time.
- * The sketching pencil sits in the corner.
+ * not). Redraws the board model whenever it changes, in columns that suit
+ * the Whiteboard's shape, and zooms to fit the whole new board; the reveal
+ * queue then fades new elements in one at a time. The sketching pencil sits
+ * in the corner.
  */
 export function Whiteboard() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
@@ -34,21 +41,26 @@ export function Whiteboard() {
     let queue = Promise.resolve();
     /** The whole board as it will end up, including elements still waiting to appear. */
     let shown: BoardElements = [];
+    let commonBounds: CommonBounds | null = null;
     const reveal = createRevealQueue({
       render: (elements) => api.updateScene({ elements, captureUpdate: "NEVER" }),
       onBusyChange: sketching.setRevealing,
     });
 
     function fit(animate: boolean) {
-      if (!api || shown.length === 0) return;
-      api.scrollToContent(shown, { fitToViewport: true, animate, duration: 300, ...FIT });
+      if (!api || !commonBounds) return;
+      zoomToFit({ api, frame: frame.current, elements: shown, commonBounds, animate, alive: () => alive });
     }
 
     async function redraw() {
       await fontsReady();
-      const { convertToExcalidrawElements } = await import("@excalidraw/excalidraw");
+      const { convertToExcalidrawElements, getCommonBounds } = await import("@excalidraw/excalidraw");
+      commonBounds = getCommonBounds;
       if (!alive || !api) return;
-      const elements = toElements(board.layout(measureText), convertToExcalidrawElements);
+      const elements = toElements(
+        board.layout(measureText, aspectOf(frame.current)),
+        convertToExcalidrawElements,
+      );
       reveal.setTarget(elements);
       shown = elements;
       fit(true);
@@ -62,7 +74,12 @@ export function Whiteboard() {
 
     scheduleRedraw();
     const unsubscribe = board.subscribe(scheduleRedraw);
-    const resize = new ResizeObserver(() => fit(false));
+    // A resize zooms the board to fit again; a big change of shape also
+    // chooses the columns afresh.
+    const resize = new ResizeObserver(() => {
+      if (board.columnsSuit(aspectOf(frame.current))) fit(false);
+      else scheduleRedraw();
+    });
     if (frame.current) resize.observe(frame.current);
     return () => {
       alive = false;
