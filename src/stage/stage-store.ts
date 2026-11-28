@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import type { ShowChoicesArgs } from "@/contract";
 import { initialLadder, type LadderState } from "@/help-ladder";
+import { playHm } from "./hm-sound";
 
 export type ThoughtBubble = {
   /** Increases with every Thought Bubble, so a repeated line still counts as new. */
@@ -42,6 +43,7 @@ export const stageStore = {
 
   showThoughtBubble(text: string) {
     update({ thoughtBubble: { id: (state.thoughtBubble?.id ?? 0) + 1, text } });
+    playHm();
   },
 
   showChoices(choices: ShowChoicesArgs) {

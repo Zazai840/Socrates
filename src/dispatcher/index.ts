@@ -2,6 +2,7 @@ import type { MarkGapReply } from "@/contract";
 import { next, type LadderEvent } from "@/help-ladder";
 import { stageStore } from "@/stage/stage-store";
 import { createDispatcher } from "./dispatcher";
+import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
 
 export { createDispatcher } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
@@ -13,6 +14,11 @@ function advance(event: LadderEvent) {
     console.warn("[help ladder] applying answer to current Concept", {
       reported: event.args.concept, current: concept,
     });
+  }
+  if (event.type === "report_answer" && jrHandoffEnabled()) {
+    const move = jrHandoffMove({ ...event.args, concept: concept ?? event.args.concept });
+    stageStore.applyMove({ ...previous, step: move.step, activePersona: move.active_persona });
+    return move;
   }
   const { state, move } = next(previous, event);
   stageStore.applyMove(state);
