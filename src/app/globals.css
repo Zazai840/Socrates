@@ -370,3 +370,56 @@ button:active { transform: scale(.97); }
   inset-inline-start: calc(var(--editor-container-padding) + var(--lg-button-size) + .5rem);
   margin: 0;
 }
+
+/* Session goal: top-left under the Whiteboard menu; bullets fade in as Socrates names them. */
+.goal-plan {
+  position: absolute;
+  top: 64px;
+  left: clamp(12px, 1.2vw, 16px);
+  z-index: 4;
+  width: min(250px, calc(100% - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 10px;
+  background: #ffffffe6;
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: goal-in 400ms var(--ease-out) both;
+}
+.goal-plan-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.goal-plan-goal { margin: 4px 0 10px; font-weight: 600; }
+.goal-plan ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.goal-plan li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--muted);
+  animation: goal-in 400ms var(--ease-out) both;
+  transition: color 300ms ease;
+}
+.goal-plan li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: .45em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--whiteboard-edge);
+}
+.goal-plan li[data-state="current"] { color: var(--ink); font-weight: 600; }
+.goal-plan li[data-state="current"]::before { background: var(--socrates-blue); }
+.goal-plan li[data-state="finished"]::before {
+  content: "✓";
+  top: 0;
+  width: auto;
+  height: auto;
+  background: none;
+  color: #1f8a4c;
+  font-size: 13px;
+  font-weight: 700;
+}
+@keyframes goal-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .goal-plan, .goal-plan li { animation: none; }
+}

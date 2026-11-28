@@ -8,6 +8,7 @@ import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
+import { GoalPlan } from "./GoalPlan";
 import { StartScreen } from "./StartScreen";
 import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
@@ -96,6 +97,7 @@ export function App() {
       <section className="stage-frame" aria-label="Whiteboard stage">
         <div className="stage-surface">
           {live || demo ? <Whiteboard /> : <StartScreen onStart={startLive} />}
+          {(live || demo) && <GoalPlan />}
           <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </div>
         <footer className="stage-ledge">
