@@ -1,4 +1,5 @@
 import type { Move, Persona, ReportAnswerArgs, SetGoalArgs, Step, Verdict } from "@/contract";
+import { instructionFor } from "./teaching/instructions";
 
 export type LadderState = SetGoalArgs & {
   step: Step;
@@ -43,21 +44,6 @@ function answerStep(state: LadderState, verdict: Verdict): Step {
   }
 }
 
-/** Placeholder directions until the teaching words in #19 land. */
-const directions: Record<Step, string> = {
-  goal: "Agree a specific Goal, depth and list of Concepts.",
-  diagnose: "Ask what the Student already knows.",
-  challenge: "Challenge their reasoning with a counterexample.",
-  nudge: "Offer one hint and sketch it.",
-  multiple_choice: "Offer three or four choices.",
-  reveal: "Explain the idea plainly and sketch it.",
-  retest: "Ask about the same idea from a different angle.",
-  teach_back: "Stay silent and use a Thought Bubble to ask the Student to teach Socrates Jr.",
-  stretch: "Ask an open Stretch Question.",
-  next_concept: "Wrap up the last Concept and ask a Diagnose question about the next one.",
-  done: "Wrap up the final Concept and the Goal.",
-};
-
 export function next(previous: LadderState, event: LadderEvent): { state: LadderState; move: Move } {
   let state = previous;
   if (event.type === "set_goal" && previous.step === "goal" && event.args.concepts.length) {
@@ -73,16 +59,17 @@ export function next(previous: LadderState, event: LadderEvent): { state: Ladder
       revealCount: finishedConcept ? 0 : previous.revealCount + Number(step === "reveal"),
     };
   }
-  const concept = state.concepts[state.conceptIndex];
-  const direction = state.step === "reveal" && state.revealCount > 1
-    ? "Explain the same idea differently and sketch it."
-    : directions[state.step];
   return {
     state,
     move: {
       step: state.step,
       active_persona: state.activePersona,
-      instruction: concept ? direction + " Current Concept: " + concept : direction,
+      instruction: instructionFor(state.step, {
+        concept: state.step === "done" ? state.concepts.at(-1) : state.concepts[state.conceptIndex],
+        previousConcept: previous.concepts[previous.conceptIndex],
+        summary: event.type === "report_answer" ? event.args.summary : undefined,
+        revealCount: state.revealCount,
+      }),
     },
   };
 }
