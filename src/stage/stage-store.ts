@@ -1,11 +1,10 @@
 /**
  * The stage store: what the stage UI shows, outside React so the dispatcher
- * can write to it from anywhere. Builder B's stage UI reads it with
- * `useStage()` and extends `StageState` (Active Persona, current step, Goal
- * progress, caption).
+ * can write to it from anywhere. Stage components subscribe with `useStage()`.
  */
 import { useSyncExternalStore } from "react";
 import type { ShowChoicesArgs } from "@/contract";
+import { initialLadder, type LadderState } from "@/help-ladder";
 
 export type ThoughtBubble = {
   /** Increases with every Thought Bubble, so a repeated line still counts as new. */
@@ -14,13 +13,16 @@ export type ThoughtBubble = {
 };
 
 export type StageState = {
+  ladder: LadderState;
   /** The latest Thought Bubble from Socrates Jr., or none yet. */
   thoughtBubble: ThoughtBubble | null;
   /** The Multiple Choice currently offered, or none. */
   choices: ShowChoicesArgs | null;
 };
 
-const initialState: StageState = { thoughtBubble: null, choices: null };
+const initialState: StageState = {
+  ladder: initialLadder, thoughtBubble: null, choices: null,
+};
 
 let state = initialState;
 const listeners = new Set<() => void>();
@@ -44,6 +46,14 @@ export const stageStore = {
 
   showChoices(choices: ShowChoicesArgs) {
     update({ choices });
+  },
+
+  applyMove(ladder: LadderState) {
+    update({
+      ladder,
+      choices: null,
+      thoughtBubble: ladder.activePersona === "jr" ? state.thoughtBubble : null,
+    });
   },
 
   clearChoices() {
