@@ -100,7 +100,7 @@ export function App() {
               {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
             </div>
           </div>
-          <TutorLedge active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
+          <TutorLedge demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </footer>
       </section>
       <dialog className="session-details" ref={debug}>

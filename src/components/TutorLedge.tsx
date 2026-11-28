@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Persona } from "@/contract";
-import { useStage } from "@/stage/stage-store";
+import { stageStore, useStage } from "@/stage/stage-store";
+import { pickChoice } from "@/voice/student-input";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 
 function Egg({ persona }: { persona: Persona }) {
@@ -32,9 +33,9 @@ function Egg({ persona }: { persona: Persona }) {
   );
 }
 
-export function TutorLedge({ active, recordedSpeech }: { active: Persona; recordedSpeech: boolean }) {
-  const { isSpeaking } = useVoice();
-  const { thoughtBubble } = useStage();
+export function TutorLedge({ active, recordedSpeech, demo }: { active: Persona; recordedSpeech: boolean; demo: boolean }) {
+  const { isSpeaking, status } = useVoice();
+  const { thoughtBubble, choices } = useStage();
   const bob = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,8 +51,30 @@ export function TutorLedge({ active, recordedSpeech }: { active: Persona; record
     };
   }, [active, isSpeaking]);
 
+  useEffect(() => voiceBridge.onUserStoppedTalking(({ transcript }) => {
+    if (transcript.trim()) stageStore.clearChoices();
+  }), []);
+
   return (
     <aside className="tutor-ledge" aria-label="Tutors">
+      <div className="choice-region" aria-live="polite" aria-relevant="additions text">
+        {choices && (demo || status === "connected") && (
+          <section className="choice-group" aria-labelledby="choice-question">
+            <h2 className="choice-question" id="choice-question">{choices.question}</h2>
+            <div className="choice-panel">
+              {choices.options.map((option) => (
+                <button type="button" key={option.id} onClick={() => {
+                  if (demo) stageStore.clearChoices();
+                  else pickChoice(option);
+                }}>
+                  <span className="choice-key">{option.id}</span>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
       <div className="thought-region" role="status" aria-live="polite" aria-atomic="true">
         {thoughtBubble && (
           <p className="thought-note" key={thoughtBubble.id}>

@@ -59,7 +59,7 @@ export const stageStore = {
   },
 
   clearChoices() {
-    update({ choices: null });
+    if (state.choices) update({ choices: null });
   },
 
   reset() {
