@@ -320,6 +320,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
     conversation = started;
   } catch (error) {
     if (token !== sessionToken) return;
+    disconnected = true;
     conversation = null;
     const voiceErr = toVoiceError(error);
     if (voiceErr.kind === "mic-denied" && !textOnly) {
