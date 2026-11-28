@@ -19,10 +19,12 @@ export type StageState = {
   thoughtBubble: ThoughtBubble | null;
   /** The Multiple Choice currently offered, or none. */
   multipleChoice: ShowChoicesArgs | null;
+  /** Parts of the Goal agreed so far, while Socrates is still settling it. */
+  goalPoints: string[];
 };
 
 const initialState: StageState = {
-  ladder: initialLadder, thoughtBubble: null, multipleChoice: null,
+  ladder: initialLadder, thoughtBubble: null, multipleChoice: null, goalPoints: [],
 };
 
 let state = initialState;
@@ -44,6 +46,11 @@ export const stageStore = {
   showThoughtBubble(text: string) {
     update({ thoughtBubble: { id: (state.thoughtBubble?.id ?? 0) + 1, text } });
     playHm();
+  },
+
+  addGoalPoint(text: string) {
+    const point = text.trim();
+    if (point && !state.goalPoints.includes(point)) update({ goalPoints: [...state.goalPoints, point] });
   },
 
   showMultipleChoice(multipleChoice: ShowChoicesArgs) {

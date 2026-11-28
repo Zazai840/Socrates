@@ -390,6 +390,7 @@ button:active { transform: scale(.97); }
 .goal-plan-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .goal-plan-goal { margin: 4px 0 10px; font-weight: 600; }
 .goal-plan ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.goal-plan-label + ol { margin-top: 8px; }
 .goal-plan li {
   position: relative;
   padding-left: 20px;

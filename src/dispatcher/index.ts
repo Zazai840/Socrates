@@ -9,6 +9,8 @@ export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
 
 function advance(event: LadderEvent) {
   const previous = stageStore.getState().ladder;
+  // While the Goal is being agreed, each report_answer names one settled part of it.
+  if (event.type === "report_answer" && previous.step === "goal") stageStore.addGoalPoint(event.args.summary);
   const concept = previous.concepts[previous.conceptIndex];
   if (event.type === "report_answer" && concept && event.args.concept !== concept) {
     console.warn("[help ladder] applying answer to current Concept", {
