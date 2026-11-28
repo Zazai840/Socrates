@@ -52,6 +52,9 @@ export type VoiceError = {
 
 export type VoiceState = {
   status: VoiceStatus;
+  /** Socrates' current reply, including streamed text before the final message. */
+  replyText: string;
+  replyStreaming: boolean;
   /** Socrates' audio is playing. */
   isSpeaking: boolean;
   /** The last thing that went wrong, cleared on the next start. */
@@ -84,6 +87,8 @@ const TAG = "[voice]";
 
 const initialState: VoiceState = {
   status: "disconnected",
+  replyText: "",
+  replyStreaming: false,
   isSpeaking: false,
   error: null,
   textOnly: false,
@@ -202,7 +207,9 @@ async function start(options: StartOptions = {}): Promise<void> {
 async function connect(options: StartOptions, notice: VoiceError | null): Promise<void> {
   const textOnly = options.textOnly ?? false;
   const token = ++sessionToken;
-  update({ status: "connecting", isSpeaking: false, error: notice, textOnly });
+  let replyEventId = -1;
+  let replyId: string | undefined;
+  update({ ...initialState, status: "connecting", error: notice, textOnly });
   lastInterruptedEventId = -1;
 
   try {
@@ -238,8 +245,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
         if (token !== sessionToken) return; // an old session closing
         conversation = null;
         update({
-          status: "disconnected",
-          isSpeaking: false,
+          ...initialState,
           ...(details.reason === "error" && {
             error: {
               kind: "connection",
@@ -249,16 +255,39 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
         });
       },
       onError: (message, context) => console.error(`${TAG} ${message}`, context),
-      onMessage: ({ role, message }) => {
+      onAgentChatResponsePart: ({ event_id, response_id, type, text }) => {
+        if (token !== sessionToken || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        const sameReply = response_id ? response_id === replyId : event_id === replyEventId;
+        if (sameReply && !state.replyStreaming && type !== "start") return;
+        const prefix = sameReply && type !== "start" ? state.replyText : "";
+        replyId = response_id;
+        replyEventId = event_id;
+        update({ replyText: prefix + text, replyStreaming: type !== "stop" });
+      },
+      onAgentResponseCorrection: ({ event_id, corrected_agent_response }) => {
+        if (token !== sessionToken || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        replyEventId = event_id;
+        update({ replyText: corrected_agent_response, replyStreaming: false });
+      },
+      onMessage: ({ role, message, event_id, response_id }) => {
+        if (token !== sessionToken) return;
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
-        if (role === "user") userStoppedTalking.emit({ transcript: message });
+        if (role === "user") {
+          userStoppedTalking.emit({ transcript: message });
+        } else if (event_id > lastInterruptedEventId && event_id >= replyEventId) {
+          replyId = response_id;
+          replyEventId = event_id;
+          update({ replyText: message, replyStreaming: false });
+        }
       },
       onInterruption: ({ event_id }) => {
+        if (token !== sessionToken) return;
         lastInterruptedEventId = Math.max(lastInterruptedEventId, event_id);
+        if (replyEventId <= lastInterruptedEventId) update({ replyText: "", replyStreaming: false });
         interruption.emit();
       },
       onAudioAlignmentPlayback: ({ event_id, alignment }) => {
-        if (event_id <= lastInterruptedEventId) return;
+        if (token !== sessionToken || event_id <= lastInterruptedEventId) return;
         audioTiming.emit({ startedAt: performance.now(), alignment });
       },
     });
@@ -284,11 +313,15 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
 }
 
 async function end(): Promise<void> {
-  sessionToken += 1;
+  const token = ++sessionToken;
+  update({ status: "disconnecting", replyText: "", replyStreaming: false });
   const current = conversation;
   conversation = null;
-  await current?.endSession();
-  update({ status: "disconnected", isSpeaking: false, error: null });
+  try {
+    await current?.endSession();
+  } finally {
+    if (token === sessionToken) update(initialState);
+  }
 }
 
 export const voiceBridge = {
