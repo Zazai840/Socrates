@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { stageStore } from "@/stage/stage-store";
+import { board } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
 import { Whiteboard } from "./Whiteboard";
 
@@ -24,6 +25,7 @@ export function App() {
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
+    board.reset();
     setLastLine(null);
     setPlaying(true);
     try {

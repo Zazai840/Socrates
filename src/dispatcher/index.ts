@@ -2,10 +2,11 @@
  * The app's dispatcher, wired to today's handlers. Swap a route here when its
  * real handler lands:
  *   - set_goal, report_answer -> Builder B's Help Ladder (#18)
- *   - draw, mark_gap, close_gap -> the diagram renderer (#11, #12)
+ *   - mark_gap, close_gap -> the diagram renderer's Gaps (#12)
  */
 import type { MarkGapReply, Move } from "@/contract";
 import { stageStore } from "@/stage/stage-store";
+import { board } from "@/whiteboard";
 import { createDispatcher } from "./dispatcher";
 
 export { createDispatcher } from "./dispatcher";
@@ -29,7 +30,7 @@ function newGapId(): MarkGapReply {
 export const dispatch = createDispatcher({
   set_goal: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
   report_answer: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
-  draw: { to: "renderer (placeholder)", handle: () => {} },
+  draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
   mark_gap: { to: "renderer (placeholder)", handle: newGapId },
   close_gap: { to: "renderer (placeholder)", handle: () => {} },
   show_choices: {
