@@ -66,10 +66,6 @@ export const sketching = {
 if (typeof window !== "undefined") {
   voiceBridge.onUserStoppedTalking(sketching.studentStoppedTalking);
   voiceBridge.onAudioTiming(sketching.socratesStarted);
-  voiceBridge.onSocratesLine(() => {
-    // With audio, his first sound ends the wait; text-only has only the line.
-    if (voiceBridge.getState().textOnly) sketching.socratesStarted();
-  });
   voiceBridge.subscribe(() => {
     const { status, isSpeaking } = voiceBridge.getState();
     if (isSpeaking) sketching.socratesStarted();
