@@ -58,11 +58,11 @@ From the app to the agent: typed Student text and Multiple Choice clicks go in a
 
 Prove that while `active_persona` is `jr`, the agent produces no spoken audio and instead calls `jr_says` with a short line.
 - Done when: in a live session, a `report_answer` reply that hands off to Jr. is followed by a `jr_says` call and zero Socrates audio, on 5 of 5 tries.
-- If it cannot be made reliable, fall back in this order and tell Builder B: (a) the tool reply instructs "respond only with a jr_says call and say nothing"; (b) a small server route asks Claude directly for the Thought Bubble text from the recent transcript, outside the voice agent.
+- If it cannot be made reliable, fall back in this order and tell Builder B: (a) the tool reply instructs "respond only with a jr_says call and say nothing"; (b) a small server route asks an LLM directly for the Thought Bubble text from the recent transcript, outside the voice agent (this is the only part of the plan that needs our own LLM API key; use whichever provider we hold a key for).
 
 ### A2. ElevenLabs agent setup
 
-- One agent, LLM Claude Sonnet 5.5 (Claude Opus 5.5 is a one-dropdown swap if questioning feels shallow), one voice for Socrates.
+- One agent, LLM Claude Sonnet 5.5 as an ElevenLabs built-in model (served and billed by ElevenLabs, no Anthropic key needed; Claude Opus 5.5 or a built-in GPT model is a one-dropdown swap), one voice for Socrates.
 - Connection type websocket (WebRTC does not deliver audio timing events, which A5 needs).
 - Client tools defined exactly as the Contract; `set_goal`, `report_answer` and `mark_gap` wait for a response.
 - The system prompt and first message are loaded from Builder B's files in the repo, so Builder B can change wording without touching agent config.
