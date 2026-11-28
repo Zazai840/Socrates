@@ -6,7 +6,7 @@ import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { sketching } from "@/pacing/sketching";
 import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
-import { board } from "@/whiteboard";
+import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
 import { StartScreen } from "./StartScreen";
 import { TutorLedge } from "./TutorLedge";
@@ -37,7 +37,7 @@ export function App() {
   function startLive() {
     if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     stageStore.reset();
-    board.reset();
+    whiteboard.reset();
     sketching.reset();
     setDemo(false);
     setLastLine(null);
@@ -49,7 +49,7 @@ export function App() {
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
-    board.reset();
+    whiteboard.reset();
     sketching.reset();
     setLastLine(null);
     setDemo(true);
@@ -80,7 +80,7 @@ export function App() {
     playback.current = null;
     sketching.reset();
     setPlaying(false);
-    board.reset();
+    whiteboard.reset();
     setDemo(false);
     setLastLine(null);
     stageStore.reset();

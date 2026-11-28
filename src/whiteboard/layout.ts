@@ -9,7 +9,7 @@
  * Leftover overlaps are pushed apart, then each arrow takes a straight line,
  * or a curve when a straight one would cross another node or hide its label.
  *
- * On the board: Diagrams sit in newspaper columns (see `assignColumns`).
+ * On the Whiteboard: Diagrams sit in newspaper columns (see `assignColumns`).
  *
  * Pure geometry: no Excalidraw and no DOM; text is measured by the `measure`
  * function passed in.
@@ -552,7 +552,7 @@ export function layoutDiagram(state: LayoutState, measure: Measure): PlacedDiagr
 }
 
 // ---------------------------------------------------------------------------
-// Moving a laid-out Diagram onto the board
+// Moving a laid-out Diagram onto the Whiteboard
 
 function shiftRect<T extends Rect>(r: T, dx: number, dy: number): T {
   return { ...r, x: r.x + dx, y: r.y + dy };
@@ -587,7 +587,7 @@ export function shiftDiagram(d: PlacedDiagram, dx: number, dy: number): PlacedDi
 }
 
 // ---------------------------------------------------------------------------
-// Arranging Diagrams on the board: newspaper columns
+// Arranging Diagrams on the Whiteboard: newspaper columns
 
 /** Space between two Diagrams in one column. */
 export const DIAGRAM_SPACING = 96;
@@ -597,7 +597,7 @@ export const COLUMN_SPACING = 128;
 type Size = { w: number; h: number };
 
 /**
- * A new column opens only when it makes the board show at least 25% larger
+ * A new column opens only when it makes the Diagrams show at least 25% larger
  * (1 / 0.8) than stacking would. More Diagrams usually follow, and a column
  * opened too early stays short, leaving the space below it empty.
  */
@@ -617,8 +617,8 @@ function columnSizes(diagrams: PlacedDiagram[], columns: number[]): Size[] {
 }
 
 /**
- * How large the board shows when zoomed to fit a viewport of this aspect
- * (width / height). Only comparisons between boards mean anything.
+ * How large the Diagrams show when zoomed to fit a viewport of this aspect
+ * (width / height). Only comparisons between arrangements mean anything.
  */
 function fitScale(sizes: Size[], aspect: number): number {
   const w = sizes.reduce((sum, s) => sum + s.w, 0) + COLUMN_SPACING * (sizes.length - 1);
@@ -628,13 +628,13 @@ function fitScale(sizes: Size[], aspect: number): number {
 
 /**
  * Newspaper columns: Diagrams stack down a column, and the next one starts a
- * new column to the right when that lets the board show clearly larger (see
- * STACK_BIAS). So the board grows towards the shape of the viewport
+ * new column to the right when that lets the Diagrams show clearly larger
+ * (see STACK_BIAS). So the Whiteboard's contents grow towards the shape of the viewport
  * (`aspect`, width / height) and stays as large as it can.
  *
  * `known` holds the columns of the first Diagrams, chosen earlier; they are
  * kept, so a Diagram never jumps to another column once shown, and only the
- * Diagrams after them get a column. With nothing known (a new board, or the
+ * Diagrams after them get a column. With nothing known (a cleared Whiteboard, or the
  * Whiteboard changed shape), all the Diagrams are already there, so they are
  * packed as well as possible instead. Returns every Diagram's column.
  */

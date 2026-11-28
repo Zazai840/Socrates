@@ -18,11 +18,11 @@ export type StageState = {
   /** The latest Thought Bubble from Socrates Jr., or none yet. */
   thoughtBubble: ThoughtBubble | null;
   /** The Multiple Choice currently offered, or none. */
-  choices: ShowChoicesArgs | null;
+  multipleChoice: ShowChoicesArgs | null;
 };
 
 const initialState: StageState = {
-  ladder: initialLadder, thoughtBubble: null, choices: null,
+  ladder: initialLadder, thoughtBubble: null, multipleChoice: null,
 };
 
 let state = initialState;
@@ -46,14 +46,14 @@ export const stageStore = {
     playHm();
   },
 
-  showChoices(choices: ShowChoicesArgs) {
-    update({ choices });
+  showMultipleChoice(multipleChoice: ShowChoicesArgs) {
+    update({ multipleChoice });
   },
 
   applyMove(ladder: LadderState) {
     update({
       ladder,
-      choices: null,
+      multipleChoice: null,
       thoughtBubble: ladder.activePersona === "jr" ? state.thoughtBubble : null,
     });
   },
@@ -61,15 +61,15 @@ export const stageStore = {
   clearSelectedChoice(transcript: string) {
     const normalize = (line: string) => line.trim().toLowerCase().replace(/[.!]+$/, "").trim();
     const answer = normalize(transcript);
-    const selected = state.choices?.options.some(({ id, label }) => {
+    const selected = state.multipleChoice?.options.some(({ id, label }) => {
       const letter = normalize(id);
       return [letter, `option ${letter}`, `i pick ${letter}`, normalize(label)].includes(answer);
     });
-    if (selected) update({ choices: null });
+    if (selected) update({ multipleChoice: null });
   },
 
-  clearChoices() {
-    if (state.choices) update({ choices: null });
+  clearMultipleChoice() {
+    if (state.multipleChoice) update({ multipleChoice: null });
   },
 
   reset() {

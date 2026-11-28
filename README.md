@@ -18,7 +18,7 @@ Click **Start talking** for live voice. Click **Play fake session** to preview t
 | Path | What |
 |---|---|
 | `src/contract.ts` | The Contract: the seven client tools, `Diagram` and `Move`. The source of truth; change it only by agreement between both builders. |
-| `src/dispatcher/` | The single entry point for every client-tool call. `index.ts` wires each tool to its handler; swap a route there when its real handler lands. Bad calls are logged and dropped, never thrown. |
+| `src/dispatcher/` | The single entry point for every client-tool call. `index.ts` wires each tool to its handler; swap a route there when its real handler lands. Bad calls are logged and dropped, never thrown; a handler drops a call it cannot act on (a Gap on a missing node, an unknown Gap id) by throwing `DroppedCall`. A malformed reply-tool call goes back to the agent as an error asking it to call again; a `DroppedCall` with a note (a Gap on a missing node or edge) goes back as that plain note instead, so the agent carries on. `jr-handoff.ts` is the `?jr-handoff` switch for the silent Socrates Jr. spike (below). |
 | `src/help-ladder.ts` | The pure Teaching Loop. Each Goal or reported answer returns the next state and Move. |
 | `src/stage/stage-store.ts` | What the stage shows (Help Ladder progress, Active Persona, Thought Bubble, Choice options). Read it in React with `useStage()`. |
 | `src/stage/hm-sound.ts` | `playHm()`: plays one of the "hm" sounds from `public/sfx/` with each Thought Bubble, never the same one twice in a row. |
@@ -27,9 +27,9 @@ Click **Start talking** for live voice. Click **Play fake session** to preview t
 | `src/pacing/` | The reveal queue times new drawing elements to speech or a timer. The sketching pencil appears after a Student turn and while drawing. |
 | `src/components/` | The stage, start screen, Whiteboard (Excalidraw), tutor ledge and playback controls. |
 | `src/app/api/session/route.ts` | Session route: returns a signed ElevenLabs session URL plus the system prompt and first message. The API key stays on the server. |
-| `src/voice/voice-bridge.ts` | Voice bridge over the ElevenLabs browser SDK: start, end, send user message, send contextual update; `useVoice()` for status, speaking and errors; output volume, audio timing, "Student stopped talking" and interruption events. Every client-tool call goes to the dispatcher. |
+| `src/voice/voice-bridge.ts` | Voice bridge over the ElevenLabs browser SDK: start, end, send a Student message, send contextual update; `useVoice()` for status, speaking and errors; output volume, audio timing, "Student stopped talking" and interruption events. Every client-tool call goes to the dispatcher. |
 | `src/voice/silent-microphone.ts` | The silent stand-in microphone the bridge uses when the Student denies the real one, so Socrates still speaks. The one place that swaps `getUserMedia`, only while the session starts. |
-| `src/voice/student-input.ts` | What the Student sends without speaking: `sendTypedLine(text)` (the text box), `pickChoice(option)` (sends "I pick B: <label>" and clears the choices), and `sendContext(text)`, the contextual update helper for the stage UI: state the agent should know without replying. Each returns `false` when no session is connected. |
+| `src/voice/student-input.ts` | What the Student sends without speaking: `sendTypedLine(text)` (the text box), `pickMultipleChoice(option)` (sends "I pick B: <label>" and clears the Multiple Choice), and `sendContext(text)`, the contextual update helper for the stage UI: state the agent should know without replying. Each returns `false` when no session is connected. |
 | `src/teaching/words.json` | Teaching words for each Move and the live session overrides. The session route reads the latest wording on every Start. |
 | `public/sfx/` | The three "hm" sounds played with each Thought Bubble (see the README there). |
 

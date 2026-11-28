@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Persona } from "@/contract";
 import { stageStore, useStage } from "@/stage/stage-store";
-import { pickChoice } from "@/voice/student-input";
+import { pickMultipleChoice } from "@/voice/student-input";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 
 function Egg({ persona }: { persona: Persona }) {
@@ -35,7 +35,7 @@ function Egg({ persona }: { persona: Persona }) {
 
 export function TutorLedge({ active, recordedSpeech, demo, speech, streaming }: { speech: string; streaming: boolean; active: Persona; recordedSpeech: boolean; demo: boolean }) {
   const { isSpeaking, status } = useVoice();
-  const { thoughtBubble, choices } = useStage();
+  const { thoughtBubble, multipleChoice } = useStage();
   const bob = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export function TutorLedge({ active, recordedSpeech, demo, speech, streaming }: 
     };
   }, [active, isSpeaking]);
 
-  useEffect(() => voiceBridge.onUserStoppedTalking(({ transcript }) => {
+  useEffect(() => voiceBridge.onStudentStoppedTalking(({ transcript }) => {
     stageStore.clearSelectedChoice(transcript);
   }), []);
 
@@ -62,14 +62,14 @@ export function TutorLedge({ active, recordedSpeech, demo, speech, streaming }: 
           <div className="speech-bubble junior-bubble" aria-atomic="true">
             {thoughtBubble.text}
           </div>
-        ) : choices && (demo || status === "connected") ? (
+        ) : multipleChoice && (demo || status === "connected") ? (
           <section className="choice-group" aria-labelledby="choice-question">
-            <h2 className="speech-bubble choice-question" id="choice-question">{choices.question}</h2>
+            <h2 className="speech-bubble choice-question" id="choice-question">{multipleChoice.question}</h2>
             <div className="choice-panel">
-              {choices.options.map((option) => (
+              {multipleChoice.options.map((option) => (
                 <button type="button" key={option.id} onClick={() => {
-                  if (demo) stageStore.clearChoices();
-                  else pickChoice(option);
+                  if (demo) stageStore.clearMultipleChoice();
+                  else pickMultipleChoice(option);
                 }}>
                   <span className="choice-key">{option.id}</span>
                   {option.label}

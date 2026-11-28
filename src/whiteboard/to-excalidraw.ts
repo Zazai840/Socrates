@@ -1,5 +1,5 @@
 /**
- * Turns the laid-out board into Excalidraw elements, through Excalidraw's
+ * Turns the laid-out Whiteboard into Excalidraw elements, through Excalidraw's
  * skeleton-to-elements helper so every arrow binds to its shapes.
  *
  * Element ids are stable across redraws (`<diagram>:<node>`, `<diagram>:<edge>`,
@@ -33,7 +33,7 @@ import {
 
 type Convert = typeof convertToExcalidrawElements;
 type Skeleton = NonNullable<Parameters<Convert>[0]>[number];
-export type BoardElements = ReturnType<Convert>;
+export type WhiteboardElements = ReturnType<Convert>;
 
 /** A stable 31-bit seed from an id. */
 function seedOf(id: string): number {
@@ -59,7 +59,7 @@ const OWNED_PART = /^(.+):(label|caption|emphasis)$/;
  * (its "?" or tick, label and leader line) shares the mark's id; a shape's or
  * arrow's label, an icon's caption and an emphasis underline share their
  * owner's id; anything else is its own group (its own id). The returned id
- * names an element on the board, except for a Gap mark's group.
+ * names an element on the Whiteboard, except for a Gap mark's group.
  */
 export function revealGroupOf(id: string): string {
   return GAP_PART.exec(id)?.[1] ?? OWNED_PART.exec(id)?.[1] ?? id;
@@ -240,7 +240,7 @@ export function toSkeletons(diagrams: PlacedDiagram[]): Skeleton[] {
 }
 
 /** Give text bound inside a shape or arrow a stable id: `<container id>:label`. */
-function stabiliseBoundTextIds(elements: BoardElements): BoardElements {
+function stabiliseBoundTextIds(elements: WhiteboardElements): WhiteboardElements {
   const renamed = new Map<string, string>();
   for (const el of elements) {
     if (el.type === "text" && el.containerId) {
@@ -258,6 +258,6 @@ function stabiliseBoundTextIds(elements: BoardElements): BoardElements {
   return elements;
 }
 
-export function toElements(diagrams: PlacedDiagram[], convert: Convert): BoardElements {
+export function toElements(diagrams: PlacedDiagram[], convert: Convert): WhiteboardElements {
   return stabiliseBoundTextIds(convert(toSkeletons(diagrams), { regenerateIds: false }));
 }

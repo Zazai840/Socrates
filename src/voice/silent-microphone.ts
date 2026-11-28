@@ -1,7 +1,7 @@
 /**
  * A silent stand-in microphone, for a Student who denied the real one (or has
  * none). With it the session stays a normal voice session: Socrates still
- * speaks his replies to typed lines and Choice picks, and his speaking state,
+ * speaks his replies to typed lines and Multiple Choice picks, and his speaking state,
  * volume and audio timing keep working (owner decision on #14).
  *
  * The ElevenLabs SDK (1.38) has no option to pass in an input stream; it
