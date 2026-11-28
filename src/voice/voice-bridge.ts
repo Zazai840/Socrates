@@ -38,6 +38,8 @@ import type {
 import type { SessionError, SessionResponse } from "@/app/api/session/route";
 import { TOOL_NAMES, type ToolName } from "@/contract";
 import { dispatch } from "@/dispatcher";
+import { stageStore } from "@/stage/stage-store";
+import { board } from "@/whiteboard";
 
 export type VoiceStatus = Status;
 
@@ -57,6 +59,8 @@ export type VoiceState = {
   status: VoiceStatus;
   /** Socrates' current reply, including streamed text before the final message. */
   replyText: string;
+  /** Text aligned with the most recent audio chunk to start playback. */
+  spokenChunk: string;
   replyStreaming: boolean;
   /** Socrates' audio is playing. */
   isSpeaking: boolean;
@@ -91,6 +95,7 @@ const TAG = "[voice]";
 const initialState: VoiceState = {
   status: "disconnected",
   replyText: "",
+  spokenChunk: "",
   replyStreaming: false,
   isSpeaking: false,
   error: null,
@@ -182,8 +187,9 @@ function toVoiceError(error: unknown): VoiceError {
 }
 
 /** One client tool: forward to the dispatcher, return its reply to the agent. */
-function clientTool(name: ToolName) {
+function clientTool(name: ToolName, isActive: () => boolean) {
   return async (parameters: unknown) => {
+    if (!isActive()) return;
     const reply = await dispatch(name, parameters);
     if (reply === undefined && REPLY_TOOLS.has(name)) {
       // The dispatcher dropped the call (it logged why). Tell the agent so it
@@ -195,9 +201,11 @@ function clientTool(name: ToolName) {
   };
 }
 
-const clientTools = Object.fromEntries(
-  TOOL_NAMES.map((name) => [name, clientTool(name)]),
-);
+function resetSession(error: VoiceError | null = null) {
+  stageStore.reset();
+  board.reset();
+  update({ ...initialState, error });
+}
 
 async function start(options: StartOptions = {}): Promise<void> {
   if (conversation || state.status === "connecting") return;
@@ -211,6 +219,10 @@ async function start(options: StartOptions = {}): Promise<void> {
 async function connect(options: StartOptions, notice: VoiceError | null): Promise<void> {
   const textOnly = options.textOnly ?? false;
   const token = ++sessionToken;
+  let disconnected = false;
+  let disconnectError: VoiceError | null = null;
+  let spokenEventId = -1;
+  const isActive = () => token === sessionToken && !disconnected;
   let replyEventId = -1;
   let replyId: string | undefined;
   update({ ...initialState, status: "connecting", error: notice, textOnly });
@@ -235,69 +247,74 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
           firstMessage: session.firstMessage,
         },
       },
-      clientTools,
+      clientTools: Object.fromEntries(TOOL_NAMES.map((name) => [name, clientTool(name, isActive)])),
       onStatusChange: ({ status }) => {
-        if (token === sessionToken) update({ status });
+        if (isActive() && status !== "disconnected") update({ status });
       },
       onModeChange: ({ mode }) => {
-        if (token === sessionToken) update({ isSpeaking: mode === "speaking" });
+        if (isActive()) update({ isSpeaking: mode === "speaking" });
       },
       onConnect: ({ conversationId }) =>
         console.info(`${TAG} connected`, conversationId),
       onDisconnect: (details) => {
         console.info(`${TAG} disconnected`, details);
-        if (token !== sessionToken) return; // an old session closing
-        conversation = null;
-        update({
-          ...initialState,
-          ...(details.reason === "error" && {
-            error: {
-              kind: "connection",
-              message: `The session dropped: ${details.message}`,
-            },
-          }),
-        });
+        if (!isActive()) return;
+        disconnected = true;
+        disconnectError = details.reason === "error" ? {
+          kind: "connection",
+          message: `The session dropped: ${details.message}`,
+        } : null;
+        if (conversation) {
+          conversation = null;
+          resetSession(disconnectError);
+        }
       },
       onError: (message, context) => console.error(`${TAG} ${message}`, context),
       onAgentChatResponsePart: ({ event_id, response_id, type, text }) => {
-        if (token !== sessionToken || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        if (!isActive() || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
         const sameReply = response_id ? response_id === replyId : event_id === replyEventId;
         if (sameReply && !state.replyStreaming && type !== "start") return;
         const prefix = sameReply && type !== "start" ? state.replyText : "";
         replyId = response_id;
         replyEventId = event_id;
-        update({ replyText: prefix + text, replyStreaming: type !== "stop" });
+        update({ ...(event_id > spokenEventId && { spokenChunk: "" }), replyText: prefix + text, replyStreaming: type !== "stop" });
       },
       onAgentResponseCorrection: ({ event_id, corrected_agent_response }) => {
-        if (token !== sessionToken || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
+        if (!isActive() || event_id <= lastInterruptedEventId || event_id < replyEventId) return;
         replyEventId = event_id;
         update({ replyText: corrected_agent_response, replyStreaming: false });
       },
       onMessage: ({ role, message, event_id, response_id }) => {
-        if (token !== sessionToken) return;
+        if (!isActive()) return;
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
         if (role === "user") {
           userStoppedTalking.emit({ transcript: message });
         } else if (event_id > lastInterruptedEventId && event_id >= replyEventId) {
           replyId = response_id;
           replyEventId = event_id;
-          update({ replyText: message, replyStreaming: false });
+          update({ ...(event_id > spokenEventId && { spokenChunk: "" }), replyText: message, replyStreaming: false });
           socratesLine.emit({ text: message });
         }
       },
       onInterruption: ({ event_id }) => {
-        if (token !== sessionToken) return;
+        if (!isActive()) return;
         lastInterruptedEventId = Math.max(lastInterruptedEventId, event_id);
-        if (replyEventId <= lastInterruptedEventId) update({ replyText: "", replyStreaming: false });
+        update({
+          ...(spokenEventId <= lastInterruptedEventId && { spokenChunk: "" }),
+          ...(replyEventId <= lastInterruptedEventId && { replyText: "", replyStreaming: false }),
+        });
         interruption.emit();
       },
       onAudioAlignmentPlayback: ({ event_id, alignment }) => {
-        if (token !== sessionToken || event_id <= lastInterruptedEventId) return;
+        if (!isActive() || event_id <= lastInterruptedEventId) return;
+        spokenEventId = event_id;
+        update({ spokenChunk: alignment.chars.join("") });
         audioTiming.emit({ startedAt: performance.now(), alignment });
       },
     });
-    if (token !== sessionToken) {
+    if (!isActive()) {
       await started.endSession(); // ended while connecting
+      if (token === sessionToken) resetSession(disconnectError);
       return;
     }
     conversation = started;
@@ -309,11 +326,13 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
       // Keep the session going by typing. A signed URL serves one
       // conversation, so this fetches a fresh one.
       console.warn(`${TAG} microphone unavailable, retrying text-only`, error);
+      stageStore.reset();
+      board.reset();
       await connect({ textOnly: true }, voiceErr);
       return;
     }
     console.error(`${TAG} start failed (${voiceErr.kind})`, error);
-    update({ status: "disconnected", isSpeaking: false, error: voiceErr });
+    resetSession(voiceErr);
   }
 }
 
@@ -324,8 +343,10 @@ async function end(): Promise<void> {
   conversation = null;
   try {
     await current?.endSession();
+  } catch (error) {
+    console.warn(`${TAG} ending session`, error);
   } finally {
-    if (token === sessionToken) update(initialState);
+    if (token === sessionToken) resetSession();
   }
 }
 

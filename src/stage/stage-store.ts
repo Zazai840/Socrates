@@ -58,6 +58,16 @@ export const stageStore = {
     });
   },
 
+  clearSelectedChoice(transcript: string) {
+    const normalize = (line: string) => line.trim().toLowerCase().replace(/[.!]+$/, "").trim();
+    const answer = normalize(transcript);
+    const selected = state.choices?.options.some(({ id, label }) => {
+      const letter = normalize(id);
+      return [letter, `option ${letter}`, `i pick ${letter}`, normalize(label)].includes(answer);
+    });
+    if (selected) update({ choices: null });
+  },
+
   clearChoices() {
     if (state.choices) update({ choices: null });
   },

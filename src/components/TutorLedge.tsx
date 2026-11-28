@@ -52,7 +52,7 @@ export function TutorLedge({ active, recordedSpeech, demo }: { active: Persona; 
   }, [active, isSpeaking]);
 
   useEffect(() => voiceBridge.onUserStoppedTalking(({ transcript }) => {
-    if (transcript.trim()) stageStore.clearChoices();
+    stageStore.clearSelectedChoice(transcript);
   }), []);
 
   return (

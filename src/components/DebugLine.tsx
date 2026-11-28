@@ -12,7 +12,8 @@ import { useVoice } from "@/voice/voice-bridge";
  */
 export function DebugLine({ lastLine }: { lastLine: Line | null }) {
   const { ladder, thoughtBubble, choices } = useStage();
-  const connected = useVoice().status === "connected";
+  const { status, replyText } = useVoice();
+  const connected = status === "connected";
 
   return (
     <dl className="debug-line" aria-label="Debug">
@@ -23,7 +24,7 @@ export function DebugLine({ lastLine }: { lastLine: Line | null }) {
       <div>
         <dt>Last line</dt>
         <dd data-testid="debug-last-line">
-          {lastLine ? `${SPEAKER[lastLine.who]}: ${lastLine.text}` : "-"}
+          {lastLine ? `${SPEAKER[lastLine.who]}: ${lastLine.text}` : replyText ? `Socrates: ${replyText}` : "-"}
         </dd>
       </div>
       <div>

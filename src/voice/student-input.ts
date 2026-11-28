@@ -18,13 +18,13 @@ export type ChoiceOption = ShowChoicesArgs["options"][number];
 export function sendTypedLine(text: string): boolean {
   const line = text.trim();
   if (!line) return false;
-  const sent = voiceBridge.sendUserMessage(line);
-  if (sent) stageStore.clearChoices();
-  return sent;
+  return voiceBridge.sendUserMessage(line);
 }
 
 export function pickChoice(option: ChoiceOption): boolean {
-  return sendTypedLine(`I pick ${option.id}: ${option.label}`);
+  const sent = sendTypedLine(`I pick ${option.id}: ${option.label}`);
+  if (sent) stageStore.clearChoices();
+  return sent;
 }
 
 export function sendContext(text: string): boolean {

@@ -21,7 +21,7 @@ function speedFromUrl(): number {
 
 export function App() {
   const { ladder } = useStage();
-  const { status, error, replyText, replyStreaming } = useVoice();
+  const { status, error, replyText, spokenChunk, textOnly, replyStreaming } = useVoice();
   const [demo, setDemo] = useState(false);
   const live = status !== "disconnected";
   const debug = useRef<HTMLDialogElement>(null);
@@ -77,13 +77,17 @@ export function App() {
 
   function endReplay() {
     playback.current?.abort();
+    playback.current = null;
+    sketching.reset();
+    setPlaying(false);
+    board.reset();
     setDemo(false);
     setLastLine(null);
     stageStore.reset();
   }
 
   const teachBack = ladder.step === "teach_back";
-  const caption = demo ? lastLine?.text : replyText;
+  const caption = demo ? lastLine?.text : (!textOnly && spokenChunk) || replyText;
   const speaker = demo && lastLine?.who === "student" ? "Student" : "Socrates";
 
   return (
@@ -97,8 +101,8 @@ export function App() {
             {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
             {(live || demo) && (
               <>
-                <p className="session-caption" role="status" aria-live="polite" aria-atomic="true"
-                  aria-busy={!demo && !teachBack && replyStreaming}>
+                <p className="session-caption" data-text-only={!demo && textOnly} role="status" aria-live="polite" aria-atomic="true"
+                  aria-busy={!demo && !teachBack && !spokenChunk && replyStreaming}>
                   {teachBack ? "Socrates is listening while you teach Socrates Jr." : caption && (
                     <><strong>{speaker}:</strong> {caption}</>
                   )}

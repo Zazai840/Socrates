@@ -161,6 +161,12 @@ button:active { transform: scale(.97); }
   font-size: clamp(17px, 1.3vw, 21px);
   color: var(--muted);
 }
+.session-caption[data-text-only="true"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 20vh;
+  overflow-y: auto;
+}
 .session-caption strong { color: #245fac; }
 .typing-bar { display: flex; align-items: center; gap: 12px; }
 .mic-status { display: inline-flex; gap: 8px; align-items: center; font-size: 16px; white-space: nowrap; }
