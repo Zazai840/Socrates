@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage mockup (Margins layout) - Socratic Whiteboard Tutor</title>
+<style>
+/* ---------- Tokens ---------- */
+:root {
+  --desk: #ece8df;
+  --board: #fdfcf9;
+  --board-edge: #d9d3c6;
+  --ink: #1f2328;
+  --ink-soft: #5b6168;
+  --ink-faint: #9aa0a6;
+  --socrates: #3b7dd8;
+  --socrates-deep: #2c63b0;
+  --jr: #fbe7a1;
+  --jr-edge: #e3c45c;
+  --gap: #d9443a;
+  --ok: #2e9e5b;
+  --tutor: #3b7dd8;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-s: 8px; --radius-m: 12px; --radius-pill: 999px;
+
+  --ui: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hand: "Chalkboard SE", "Comic Neue", "Marker Felt", cursive;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+
+/* ---------- Shared pieces ---------- */
+.root { position: absolute; inset: 0; }
+
+.board {
+  position: relative;
+  background: var(--board);
+  border: 1px solid var(--board-edge);
+  border-radius: var(--radius-m);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.board-drawing { flex: 1; min-height: 0; display: flex; padding: var(--space-4); }
+.board-drawing svg { width: 100%; height: 100%; }
+.board-drawing text { font-family: var(--hand); fill: var(--ink); }
+
+/* Goal path */
+.goal { display: flex; align-items: center; gap: var(--space-5); }
+.goal-text { font-size: 13px; color: var(--ink-soft); max-width: 34ch; line-height: 1.3; }
+.goal-text b { color: var(--ink); font-weight: 600; }
+.goal-dots { display: flex; align-items: flex-start; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.goal-dots li { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 92px; position: relative; }
+.goal-dots li + li::before {
+  content: ""; position: absolute; top: 9px; right: calc(50% + 14px); width: calc(100% - 20px);
+  height: 2px; background: var(--board-edge);
+}
+.goal-dots li.done + li::before { background: var(--ok); }
+.dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink-faint); background: var(--board);
+  display: grid; place-items: center; font-size: 11px; color: #fff; }
+.done .dot { background: var(--ok); border-color: var(--ok); }
+.current .dot { border-color: var(--socrates); box-shadow: 0 0 0 4px rgba(59,125,216,.18); }
+.current .dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--socrates); }
+.goal-dots .label { font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 1.2; }
+.current .label { color: var(--ink); font-weight: 600; }
+.rung { white-space: nowrap; font-size: 11px; color: var(--socrates-deep); font-weight: 600; letter-spacing: .01em; }
+
+/* Personas */
+.persona { position: absolute; transition: transform 600ms var(--ease-in-out), opacity 400ms ease, filter 400ms ease; }
+.persona .drift { animation: drift 9s ease-in-out infinite alternate; }
+.persona.jr .drift { animation-duration: 7s; animation-delay: -3s; }
+.persona .body { transform-origin: 50% 100%; transform: translateY(calc(var(--vol, 0) * -7px)) scaleY(calc(1 + var(--vol, 0) * 0.035)); transition: transform 90ms linear; }
+.persona svg { display: block; overflow: visible; }
+.persona.socrates svg { width: 104px; height: auto; }
+.persona.jr svg { width: 66px; height: auto; }
+.persona .name { display: block; text-align: center; font-size: 12px; color: var(--ink-soft); margin-top: var(--space-1); }
+.persona.inactive { opacity: .75; filter: saturate(.6); }
+@keyframes drift {
+  0% { transform: translate(0, 0) rotate(-1.5deg); }
+  50% { transform: translate(6px, -8px) rotate(1deg); }
+  100% { transform: translate(-4px, 4px) rotate(-.5deg); }
+}
+
+/* Jr hop + Thought Bubble (only in teach-back) */
+.root[data-scene="teach"] .persona.jr .hop { animation: hop 420ms cubic-bezier(.3,.7,.4,1) 1; }
+@keyframes hop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-16px); }
+  70% { transform: translateY(0) scaleY(.94); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+.bubble {
+  position: absolute; display: none;
+  background: #fff; color: var(--ink);
+  border: 2px solid var(--jr-edge);
+  border-radius: 22px;
+  padding: var(--space-3) var(--space-4);
+  font-size: 18px; line-height: 1.3; font-weight: 600;
+  max-width: 230px;
+  box-shadow: 0 2px 0 var(--jr-edge);
+}
+.bubble small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-bottom: 2px; }
+.bubble .tail1, .bubble .tail2 { position: absolute; background: #fff; border: 2px solid var(--jr-edge); border-radius: 50%; }
+.root[data-scene="teach"] .bubble { display: block; animation: bubble-in 220ms var(--ease-out) 140ms both; }
+@keyframes bubble-in { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
+
+/* Choice cards (only in multiple choice) */
+.choices { display: none; padding: 0 var(--space-4) var(--space-4); }
+.root[data-scene="mc"] .choices { display: block; animation: rise 240ms var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.choices h2 { font-size: 15px; font-weight: 600; margin: 0 0 var(--space-3); }
+.choice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.choice {
+  display: flex; gap: var(--space-3); align-items: flex-start; text-align: left;
+  font: inherit; font-size: 14px; line-height: 1.3; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--board-edge); border-radius: var(--radius-m);
+  padding: var(--space-3); cursor: pointer;
+  transition: transform 160ms var(--ease-out), border-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) { .choice:hover { border-color: var(--socrates); } }
+.choice:active { transform: scale(0.97); }
+.choice:focus-visible { outline: 2px solid var(--socrates); outline-offset: 2px; }
+.choice .key { flex-shrink: 0; width: 24px; height: 24px; border-radius: var(--radius-s); background: var(--desk);
+  display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+
+/* Caption + typing fallback */
+.caption { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caption b { color: var(--socrates-deep); font-weight: 600; }
+.root[data-scene="teach"] .caption { color: var(--ink-faint); }
+.typebar { display: flex; align-items: center; gap: var(--space-3); }
+.mic { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.mic::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(46,158,91,.18); }
+.typebar input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 var(--space-4);
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--board-edge); border-radius: var(--radius-pill);
+}
+.typebar input:focus-visible { outline: 2px solid var(--socrates); outline-offset: 1px; }
+.btn {
+  height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  border: 1.5px solid var(--board-edge); background: #fff; color: var(--ink);
+  transition: transform 160ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn.primary { background: var(--socrates); border-color: var(--socrates); color: #fff; }
+.btn:focus-visible { outline: 2px solid var(--socrates); outline-offset: 2px; }
+
+/* Start scene */
+.welcome { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; padding: var(--space-6); }
+.welcome h1 { font-family: var(--hand); font-weight: 400; font-size: clamp(28px, 3.2vw, 44px); letter-spacing: -0.01em; margin: 0; }
+.welcome p { margin: 0; color: var(--ink-soft); font-size: 16px; max-width: 46ch; line-height: 1.45; }
+.welcome .btn.primary { height: 52px; padding: 0 var(--space-6); font-size: 17px; display: inline-flex; align-items: center; gap: var(--space-2); }
+.welcome .note { font-size: 13px; color: var(--ink-faint); }
+.root[data-scene="start"] .board-drawing { display: none; }
+.root[data-scene="start"] .welcome { display: flex; animation: rise 300ms var(--ease-out) both; }
+.root[data-scene="start"] .goal,
+.root[data-scene="start"] .caption,
+.root[data-scene="start"] .typebar,
+.root[data-scene="start"] .convo { visibility: hidden; }
+
+/* Gap state differs per scene */
+.root[data-scene="teach"] .gap-open { display: none; }
+.root:not([data-scene="teach"]) .gap-closed { display: none; }
+
+/* =========================================================
+   Layout: Margins - eggs live in the side margins
+   (chosen from three variants built with emilkowalski/skills prototype)
+   ========================================================= */
+.v-margins { display: grid; grid-template-columns: 200px 1fr 240px; grid-template-rows: 96px 1fr 44px 64px; }
+.v-margins .goal { grid-column: 2; grid-row: 1; justify-content: space-between; padding: 0 var(--space-1); }
+.v-margins .board { grid-column: 2; grid-row: 2; }
+.v-margins .caption { grid-column: 2; grid-row: 3; align-self: center; padding: 0 var(--space-2); }
+.v-margins .typebar { grid-column: 2; grid-row: 4; align-self: start; }
+.v-margins .socrates { left: 52px; top: 42%; }
+.v-margins .jr { right: 64px; top: 56%; }
+.v-margins .socrates.active { transform: translateX(44px) scale(1.06); }
+.v-margins .jr.active { transform: translateX(-44px) scale(1.12); }
+.v-margins .jr.inactive { transform: scale(.92); }
+.v-margins .socrates.inactive { transform: scale(.9); }
+.v-margins .bubble { right: 28px; top: calc(56% - 150px); transform-origin: 70% 100%; }
+.v-margins .bubble .tail1 { width: 14px; height: 14px; bottom: -20px; right: 70px; }
+.v-margins .bubble .tail2 { width: 8px; height: 8px; bottom: -32px; right: 82px; }
+
+/* Reduced motion: no drift, no bob, no hop; keep opacity */
+@media (prefers-reduced-motion: reduce) {
+  .persona, .persona .drift, .persona .body, .persona .hop { animation: none !important; transition: opacity 200ms ease !important; }
+  .persona .body { transform: none !important; }
+  .bubble, .choices, .welcome { animation-name: fade !important; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* ---------- Harness chrome: scene switch (not part of the design) ---------- */
+.scene-switch { position: fixed; top: 16px; right: 16px; z-index: 2147483647; display: flex; gap: 2px; padding: 4px;
+  border-radius: 999px; background: rgba(10,10,10,.82); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; }
+.scene-switch button { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.55); font: inherit; cursor: pointer; }
+.scene-switch button[data-active] { color: #fff; background: rgba(255,255,255,.12); }
+
+</style>
+</head>
+<body>
+<main id="stage"></main>
+
+<nav class="scene-switch" aria-label="Mockup scene">
+  <button data-scene="start">Start screen</button>
+  <button data-scene="mc">Multiple Choice</button>
+  <button data-scene="teach">Teach-back</button>
+</nav>
+
+
+<script>
+/* ---------- Hand-drawn SVG helpers (stand-in for Builder A's Excalidraw renderer) ---------- */
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+function j(r, a) { return (r() - 0.5) * 2 * a; }
+function roughRect(x, y, w, h, seed, a = 2.2) {
+  const r = rng(seed);
+  const p = (px, py) => `${(px + j(r, a)).toFixed(1)} ${(py + j(r, a)).toFixed(1)}`;
+  const one = () => `M${p(x, y)} Q${p(x + w / 2, y)} ${p(x + w, y)} Q${p(x + w, y + h / 2)} ${p(x + w, y + h)} Q${p(x + w / 2, y + h)} ${p(x, y + h)} Q${p(x, y + h / 2)} ${p(x, y + 1)}`;
+  return one() + ' ' + one();
+}
+function roughCircle(cx, cy, rr, seed) {
+  const r = rng(seed); let d = '';
+  for (let pass = 0; pass < 2; pass++) {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI * 2 + pass * .2; const k = rr + j(r, 2); pts.push([cx + Math.cos(t) * k, cy + Math.sin(t) * k]); }
+    d += `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} ` + pts.slice(1).map(q => `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ') + ' ';
+  }
+  return d;
+}
+function arrow(x1, y1, x2, y2, seed) {
+  const r = rng(seed);
+  const mx = (x1 + x2) / 2 + j(r, 4), my = (y1 + y2) / 2 + j(r, 6);
+  const ang = Math.atan2(y2 - my, x2 - mx), L = 12;
+  const h1 = [x2 - L * Math.cos(ang - .45), y2 - L * Math.sin(ang - .45)];
+  const h2 = [x2 - L * Math.cos(ang + .45), y2 - L * Math.sin(ang + .45)];
+  return `M${x1} ${y1} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2} M${h1[0].toFixed(1)} ${h1[1].toFixed(1)} L${x2} ${y2} L${h2[0].toFixed(1)} ${h2[1].toFixed(1)}`;
+}
+function box(x, y, w, h, label, seed, opts = {}) {
+  const stroke = opts.tutor ? 'var(--tutor)' : 'var(--ink)';
+  const dash = opts.tutor ? 'stroke-dasharray="7 6"' : '';
+  const fill = opts.fill ? `<rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="4" fill="${opts.fill}" opacity=".55"/>` : '';
+  return `${fill}<path d="${roughRect(x, y, w, h, seed)}" fill="none" stroke="${stroke}" stroke-width="1.8" ${dash} stroke-linecap="round"/>
+    <text x="${x + w / 2}" y="${y + h / 2 + 7}" text-anchor="middle" font-size="${opts.size || 21}" ${opts.tutor ? 'style="fill:var(--tutor)"' : ''}>${label}</text>`;
+}
+function line(d, tutor) { return `<path d="${d}" fill="none" stroke="${tutor ? 'var(--tutor)' : 'var(--ink)'}" stroke-width="1.8" stroke-linecap="round" ${tutor ? 'stroke-dasharray="7 6"' : ''}/>`; }
+
+function drawing() {
+  return `<svg viewBox="0 0 1040 540" preserveAspectRatio="xMidYMid meet" role="img"
+    aria-label="Whiteboard: Concept 1 text split into tokens (Gap closed); the Student's Explanation prompt, database of answers, answer, with a Gap on the database; a tutor Nudge sketch of next-token probabilities">
+    <!-- Concept 1: closed Gap -->
+    ${box(30, 24, 150, 60, 'Text', 11)}
+    ${line(arrow(184, 54, 290, 54, 12))}
+    ${box(294, 24, 170, 60, 'Tokens', 13)}
+    <g transform="translate(482 38)"><circle cx="14" cy="14" r="14" fill="var(--ok)"/><path d="M7 14 l5 5 l9 -10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <text x="520" y="60" font-size="17" style="fill:var(--ok)">split into small pieces</text>
+
+    <!-- Concept 2: Student's Explanation with an open Gap -->
+    ${box(30, 190, 180, 64, 'Your prompt', 21)}
+    ${line(arrow(214, 222, 316, 222, 22))}
+    ${box(320, 190, 250, 64, 'Database of answers', 23, { fill: 'rgba(217,68,58,.08)' })}
+    ${line(arrow(574, 222, 676, 222, 24))}
+    ${box(680, 190, 150, 64, 'Answer', 25)}
+    <g class="gap-open">
+      <g transform="translate(430 270)"><circle cx="16" cy="16" r="16" fill="var(--gap)"/><text x="16" y="24" text-anchor="middle" font-size="22" style="fill:#fff;font-family:var(--ui);font-weight:700">?</text></g>
+      <text x="472" y="294" font-size="17" style="fill:var(--gap)">Where would every answer come from?</text>
+    </g>
+    <g class="gap-closed">
+      <g transform="translate(430 270)"><circle cx="16" cy="16" r="16" fill="var(--ok)"/><path d="M8 16 l6 6 l10 -11" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+      <text x="472" y="294" font-size="17" style="fill:var(--ok)">No database: it predicts</text>
+    </g>
+
+    <!-- Tutor Nudge sketch (dashed, Socrates blue) -->
+    <text x="30" y="352" font-size="15" style="fill:var(--tutor)">Socrates' sketch</text>
+    ${box(30, 380, 240, 60, 'The cat sat on the…', 31, { tutor: true, size: 19 })}
+    ${line(arrow(274, 410, 352, 410, 32), true)}
+    <path d="${roughCircle(410, 410, 52, 33)}" fill="none" stroke="var(--tutor)" stroke-width="1.8" stroke-dasharray="7 6"/>
+    <text x="410" y="417" text-anchor="middle" font-size="20" style="fill:var(--tutor)">model</text>
+    ${line(arrow(464, 392, 552, 354, 34), true)}
+    ${line(arrow(466, 410, 552, 410, 35), true)}
+    ${line(arrow(464, 428, 552, 466, 36), true)}
+    ${box(556, 330, 170, 46, 'mat  62%', 37, { tutor: true, size: 18 })}
+    ${box(556, 387, 170, 46, 'floor  21%', 38, { tutor: true, size: 18 })}
+    ${box(556, 444, 170, 46, 'banana  0.01%', 39, { tutor: true, size: 18 })}
+  </svg>`;
+}
+
+/* ---------- Personas ---------- */
+const socratesSVG = `<svg viewBox="0 0 100 130" aria-hidden="true">
+  <path d="M50 4 C78 4 96 52 96 82 C96 110 76 127 50 127 C24 127 4 110 4 82 C4 52 22 4 50 4Z" fill="var(--socrates)"/>
+  <ellipse cx="34" cy="38" rx="9" ry="15" fill="#fff" opacity=".18" transform="rotate(20 34 38)"/>
+  <circle cx="35" cy="66" r="12" fill="rgba(255,255,255,.22)" stroke="var(--ink)" stroke-width="3"/>
+  <circle cx="65" cy="66" r="12" fill="rgba(255,255,255,.22)" stroke="var(--ink)" stroke-width="3"/>
+  <path d="M47 65 Q50 62 53 65" stroke="var(--ink)" stroke-width="3" fill="none"/>
+  <circle cx="36" cy="67" r="3" fill="var(--ink)"/><circle cx="64" cy="67" r="3" fill="var(--ink)"/>
+  <path d="M42 92 Q50 98 58 92" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>`;
+const jrSVG = `<svg viewBox="0 0 100 130" aria-hidden="true">
+  <path d="M50 11 C47 0 58 -4 62 3 C65 9 57 13 55 7" stroke="var(--ink)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M50 10 C76 10 94 54 94 84 C94 110 75 127 50 127 C25 127 6 110 6 84 C6 54 24 10 50 10Z" fill="var(--jr)" stroke="var(--jr-edge)" stroke-width="3"/>
+  <circle cx="39" cy="72" r="5" fill="var(--ink)"/><circle cx="61" cy="72" r="5" fill="var(--ink)"/>
+  <ellipse cx="50" cy="94" rx="5" ry="6" fill="var(--ink)" opacity=".85"/>
+</svg>`;
+function personas() {
+  return `
+  <div class="persona socrates" aria-label="Socrates"><div class="drift"><div class="body">${socratesSVG}</div></div><span class="name">Socrates</span></div>
+  <div class="persona jr" aria-label="Socrates Jr."><div class="drift"><div class="hop">${jrSVG}</div></div><span class="name">Socrates Jr.</span></div>`;
+}
+const bubble = `<div class="bubble" role="status" aria-live="polite"><small>Socrates Jr.</small>But how does it know it's “mat” and not “banana”?<span class="tail1"></span><span class="tail2"></span></div>`;
+
+const goal = `<div class="goal">
+  <div class="goal-text"><b>Goal:</b> explain, at a high level, how an LLM turns a question into an answer</div>
+  <ol class="goal-dots" aria-label="Concepts">
+    <li class="done"><span class="dot">✓</span><span class="label">Tokens</span></li>
+    <li class="current"><span class="dot"></span><span class="label">Next-token guess</span><span class="rung" data-rung></span></li>
+    <li><span class="dot"></span><span class="label">Training</span></li>
+    <li><span class="dot"></span><span class="label">The loop</span></li>
+  </ol>
+</div>`;
+
+const choices = `<section class="choices" aria-label="Multiple Choice">
+  <h2>When the model finishes “The cat sat on the…”, what is it actually doing?</h2>
+  <div class="choice-grid">
+    <button class="choice"><span class="key">A</span>Looking the sentence up in a database</button>
+    <button class="choice"><span class="key">B</span>Searching the internet for the next word</button>
+    <button class="choice"><span class="key">C</span>Scoring every possible next token and picking a likely one</button>
+    <button class="choice"><span class="key">D</span>Understanding the sentence the way a person does</button>
+  </div>
+</section>`;
+
+const welcome = `<div class="welcome">
+  <h1>What would you like to understand today?</h1>
+  <p>Socrates asks, you explain out loud, and the Whiteboard draws your thinking as you go.</p>
+  <button class="btn primary"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Start talking</button>
+  <span class="note">Uses your microphone. You can type instead at any time.</span>
+</div>`;
+
+const board = `<section class="board" aria-label="Whiteboard">
+  <div class="board-drawing">${drawing()}</div>
+  ${welcome}
+  ${choices}
+</section>`;
+
+const caption = `<div class="caption" aria-live="polite"></div>`;
+const typebar = `<div class="typebar"><span class="mic">Listening</span><input aria-label="Type instead of talking" placeholder="Type instead of talking…"><button class="btn">End</button></div>`;
+
+/* ---------- Chosen layout: Margins ---------- */
+const layout = () => `<div class="root v-margins">${goal}${board}${caption}${typebar}${personas()}${bubble}</div>`;
+
+/* ---------- Scenes (harness) ---------- */
+const scenes = {
+  start: { active: 'socrates', caption: '', rung: '' },
+  mc: { active: 'socrates', caption: '<b>Socrates:</b> Let\'s narrow it down. Which of these is closest to what\'s really happening?', rung: 'Multiple Choice' },
+  teach: { active: 'jr', caption: 'Socrates is listening while you teach Socrates Jr.', rung: 'Teach-back' },
+};
+let scene = new URLSearchParams(location.search).get('s') || 'mc';
+if (!scenes[scene]) scene = 'mc';
+
+function applyScene(restart) {
+  const root = document.querySelector('.root');
+  if (!root) return;
+  const s = scenes[scene];
+  if (restart) { root.removeAttribute('data-scene'); void root.offsetWidth; }
+  root.setAttribute('data-scene', scene);
+  root.querySelectorAll('.persona').forEach(p => {
+    const isActive = p.classList.contains(s.active);
+    p.classList.toggle('active', isActive);
+    p.classList.toggle('inactive', !isActive);
+  });
+  root.querySelector('.caption').innerHTML = s.caption;
+  const rung = root.querySelector('[data-rung]'); if (rung) rung.textContent = s.rung;
+  document.querySelectorAll('.scene-switch button').forEach(b => b.toggleAttribute('data-active', b.dataset.scene === scene));
+  const url = new URL(location); url.searchParams.set('s', scene); history.replaceState(null, '', url);
+}
+document.querySelectorAll('.scene-switch button').forEach(b => b.addEventListener('click', () => { scene = b.dataset.scene; applyScene(true); }));
+
+/* Simulated voice volume drives the Socrates bob (Builder A's voice bridge provides the real level) */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t = 0;
+setInterval(() => {
+  const s = document.querySelector('.persona.socrates'); if (!s) return;
+  t += 1;
+  const speaking = scene !== 'teach' && !reduce;
+  const v = speaking ? Math.max(0, Math.sin(t * .9) * .5 + Math.sin(t * 2.3) * .3 + .35) : 0;
+  s.style.setProperty('--vol', v.toFixed(2));
+}, 90);
+
+document.getElementById('stage').innerHTML = layout();
+applyScene(false);
+if (new URLSearchParams(location.search).has('shot')) document.querySelector('.scene-switch').style.display = 'none';
+</script>
+</body>
+</html>
