@@ -4,6 +4,15 @@ import { stageStore, useStage } from "@/stage/stage-store";
 import { pickMultipleChoice } from "@/voice/student-input";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 
+/** Socrates' beard: rows of curls [cx, cy, r] tapering to a curled tip. */
+const BEARD_CURLS: [number, number, number][] = [
+  [-18, 6, 7], [-9, 6, 7], [0, 6, 7], [9, 6, 7], [18, 6, 7],
+  [-13.5, 15, 7.5], [-4.5, 15, 7.5], [4.5, 15, 7.5], [13.5, 15, 7.5],
+  [-9, 24, 7], [0, 24, 7], [9, 24, 7],
+  [-4.5, 32, 6], [4.5, 32, 6],
+  [0, 38.5, 4.5],
+];
+
 function Egg({ persona }: { persona: Persona }) {
   const glasses = persona === "socrates";
   return (
@@ -17,11 +26,25 @@ function Egg({ persona }: { persona: Persona }) {
           fill="#946a30" />
       )}
       {glasses ? (
-        // Socrates: a small white moustache over a calm smile.
-        <g transform="translate(58 64) rotate(-12)">
-          <path d="M-5 6Q0 9 5 6" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M-14 -2Q-7 -7 0 -2Q7 -7 14 -2Q8 2 0 0Q-8 2 -14 -2Z" fill="#fff" />
-        </g>
+        // Socrates: a long curly beard under a curled moustache and a calm smile.
+        <>
+          <g transform="translate(58 57) rotate(-8)">
+            <g fill="#d7e0ee">
+              {BEARD_CURLS.map(([cx, cy, r]) => <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />)}
+            </g>
+            <g fill="#f4f7fc">
+              {BEARD_CURLS.map(([cx, cy, r]) => <circle key={`${cx},${cy}`} cx={cx} cy={cy - 1.5} r={r * 0.92} />)}
+            </g>
+            <g fill="none" stroke="#c3cfe0" strokeWidth="1.4" strokeLinecap="round">
+              <path d="M-15 14a2.6 2.6 0 1 1 2.6 2.6M3 14a2.6 2.6 0 1 1 2.6 2.6M-10.5 23a2.6 2.6 0 1 1 2.6 2.6M7.5 23a2.6 2.6 0 1 1 2.6 2.6M-1.5 31a2.2 2.2 0 1 1 2.2 2.2" />
+            </g>
+          </g>
+          <g transform="translate(58 62) rotate(-10)">
+            <path d="M-4 5Q0 8 4 5" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M-15 -1Q-8 -7 0 -2Q8 -7 15 -1Q9 3 0 1Q-9 3 -15 -1Z" fill="#fff" stroke="#b9c6d9" strokeWidth="1.3" strokeLinejoin="round" />
+            <path d="M-14 -1Q-19 -1 -18.5 -5.5M14 -1Q19 -1 18.5 -5.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+          </g>
+        </>
       ) : (
         // Jr.: rosy blush and a small smile.
         <g>
