@@ -3,8 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
+import { sketching } from "@/pacing/sketching";
 import { stageStore } from "@/stage/stage-store";
+import { board } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
+import { TextBox } from "./TextBox";
+import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
 
 /** Playback speed from the page URL, e.g. `/?speed=10` for quick checks. */
@@ -24,6 +28,8 @@ export function App() {
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
+    board.reset();
+    sketching.reset();
     setLastLine(null);
     setPlaying(true);
     try {
@@ -31,10 +37,16 @@ export function App() {
         dispatch,
         speed: speedFromUrl(),
         signal: controller.signal,
-        onLine: setLastLine,
+        onLine: (line) => {
+          setLastLine(line);
+          // Fake lines stand in for speech: the pencil fills the pause after the Student.
+          if (line.who === "student") sketching.studentStoppedTalking();
+          else sketching.socratesStarted();
+        },
       });
     } finally {
       if (playback.current === controller) {
+        sketching.reset();
         playback.current = null;
         setPlaying(false);
       }
@@ -50,14 +62,16 @@ export function App() {
       <header className="app-header">
         <h1>Socratic Whiteboard Tutor</h1>
         <span className="topic">{fakeSession.topic}</span>
-        <button type="button" onClick={playing ? stop : play}>
+        <VoiceControls />
+        <button type="button" className="secondary" onClick={playing ? stop : play}>
           {playing ? "Stop fake session" : "Play fake session"}
         </button>
       </header>
       <main className="app-whiteboard">
         <Whiteboard />
       </main>
-      <footer>
+      <footer className="app-footer">
+        <TextBox />
         <DebugLine lastLine={lastLine} />
       </footer>
     </div>
