@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Persona } from "@/contract";
+import { useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 
 function Egg({ persona }: { persona: Persona }) {
@@ -33,6 +34,7 @@ function Egg({ persona }: { persona: Persona }) {
 
 export function TutorLedge({ active, recordedSpeech }: { active: Persona; recordedSpeech: boolean }) {
   const { isSpeaking } = useVoice();
+  const { thoughtBubble } = useStage();
   const bob = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,6 +52,14 @@ export function TutorLedge({ active, recordedSpeech }: { active: Persona; record
 
   return (
     <aside className="tutor-ledge" aria-label="Tutors">
+      <div className="thought-region" role="status" aria-live="polite" aria-atomic="true">
+        {thoughtBubble && (
+          <p className="thought-note" key={thoughtBubble.id}>
+            <span>Socrates Jr.</span>
+            {thoughtBubble.text}
+          </p>
+        )}
+      </div>
       <div className="tutor" data-active={active === "socrates"} role="img"
         aria-label={active === "socrates" ? "Socrates, active tutor" : "Socrates"}>
         <div className="tutor-drift">
@@ -60,7 +70,11 @@ export function TutorLedge({ active, recordedSpeech }: { active: Persona; record
       </div>
       <div className="tutor tutor-jr" data-active={active === "jr"} role="img"
         aria-label={active === "jr" ? "Socrates Jr., active tutor" : "Socrates Jr."}>
-        <div className="tutor-drift"><Egg persona="jr" /></div>
+        <div className="tutor-drift">
+          <div key={thoughtBubble?.id ?? "quiet"} className={thoughtBubble ? "jr-hop" : undefined}>
+            <Egg persona="jr" />
+          </div>
+        </div>
       </div>
     </aside>
   );
