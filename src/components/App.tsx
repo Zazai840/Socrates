@@ -96,13 +96,14 @@ export function App() {
       <section className="stage-frame" aria-label="Whiteboard stage">
         <div className="stage-surface">
           {live || demo ? <Whiteboard /> : <StartScreen onStart={startLive} />}
+          <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </div>
         <footer className="stage-ledge">
           <div className="session-controls">
             {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
             {(live || demo) && (
               <>
-                {studentLine && <p className="session-caption"><strong>Student</strong> {caption}</p>}
+                {studentLine && !teachBack && <p className="session-caption"><strong>Student</strong> {caption}</p>}
                 {teachBack && <p className="session-caption">Socrates is listening while you teach Socrates Jr.</p>}
                 <VoiceControls endReplay={demo ? endReplay : undefined} />
               </>
@@ -113,7 +114,6 @@ export function App() {
               {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
             </div>
           </div>
-          <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </footer>
       </section>
       <dialog className="session-details" ref={debug}>
