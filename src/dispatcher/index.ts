@@ -8,6 +8,7 @@ import type { MarkGapReply, Move } from "@/contract";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
 import { createDispatcher } from "./dispatcher";
+import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
 
 export { createDispatcher } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
@@ -29,7 +30,11 @@ function newGapId(): MarkGapReply {
 
 export const dispatch = createDispatcher({
   set_goal: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
-  report_answer: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
+  report_answer: {
+    to: "help ladder (stand-in)",
+    // `?jr-handoff=1` hands off to Socrates Jr. for the silent-turn spike (#10).
+    handle: (args) => (jrHandoffEnabled() ? jrHandoffMove(args) : STAND_IN_MOVE),
+  },
   draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
   mark_gap: { to: "renderer (placeholder)", handle: newGapId },
   close_gap: { to: "renderer (placeholder)", handle: () => {} },

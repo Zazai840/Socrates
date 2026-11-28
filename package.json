@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@elevenlabs/client": "^1.38.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "dagre": "^0.8.5",
     "next": "^16.4.6",
