@@ -5,7 +5,7 @@ import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { sketching } from "@/pacing/sketching";
 import { stageStore } from "@/stage/stage-store";
-import { board } from "@/whiteboard";
+import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
 import { TextBox } from "./TextBox";
 import { VoiceControls } from "./VoiceControls";
@@ -28,7 +28,7 @@ export function App() {
     const controller = new AbortController();
     playback.current = controller;
     stageStore.reset();
-    board.reset();
+    whiteboard.reset();
     sketching.reset();
     setLastLine(null);
     setPlaying(true);

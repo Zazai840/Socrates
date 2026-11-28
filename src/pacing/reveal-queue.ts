@@ -1,17 +1,17 @@
 /**
- * The reveal queue: sits between the converted board and Excalidraw, so new
+ * The reveal queue: sits between the converted Whiteboard and Excalidraw, so new
  * Whiteboard elements appear one at a time with a short fade instead of all at
  * once.
  *
  *   const queue = createRevealQueue({ render, onBusyChange })
- *   queue.setTarget(elements)   after every redraw: the whole board as it
+ *   queue.setTarget(elements)   after every redraw: the whole Whiteboard as it
  *                               should end up
  *   queue.dispose()
  *
- * Elements are diffed by id against what is already on the board:
+ * Elements are diffed by id against what is already on the Whiteboard:
  * - an element seen before updates in place (moved, relabelled), no fade;
- * - a new element waits in the queue (in the scene at opacity 0, so the board
- *   can be zoomed to fit its final size) and then fades in.
+ * - a new element waits in the queue (in the scene at opacity 0, so the
+ *   Whiteboard can be zoomed to fit its final size) and then fades in.
  *
  * New elements reveal in groups (see `revealGroupOf`): a shape with its
  * label, caption and emphasis underline, an arrow with its label, or a Gap
@@ -24,10 +24,10 @@
  * MIN_INTERVAL_MS and at most MAX_INTERVAL_MS after the previous one. When he
  * is silent (or in the fake session) the reveals are SILENT_INTERVAL_MS apart.
  */
-import { revealGroupOf, type BoardElements } from "@/whiteboard";
+import { revealGroupOf, type WhiteboardElements } from "@/whiteboard";
 import { voiceBridge, type AudioTiming } from "@/voice/voice-bridge";
 
-type Element = BoardElements[number];
+type Element = WhiteboardElements[number];
 
 /** How long one element takes to fade in. */
 const FADE_MS = 220;
@@ -40,20 +40,20 @@ const MAX_INTERVAL_MS = 450;
 
 export type RevealQueueOptions = {
   /** Put these elements on the canvas. Called on every change and fade frame. */
-  render: (elements: BoardElements) => void;
+  render: (elements: WhiteboardElements) => void;
   /** True while elements are waiting or fading in, false once all are shown. */
   onBusyChange?: (busy: boolean) => void;
 };
 
 export type RevealQueue = {
-  setTarget(elements: BoardElements): void;
+  setTarget(elements: WhiteboardElements): void;
   dispose(): void;
 };
 
 type Group = { ids: string[]; after: string[] };
 
 /** Group new elements and note which elements each group waits for. */
-function groupNew(target: BoardElements, isNew: (id: string) => boolean): Group[] {
+function groupNew(target: WhiteboardElements, isNew: (id: string) => boolean): Group[] {
   const byLeader = new Map<string, Group>();
   const groups: Group[] = [];
   const ids = new Set(target.map((el) => el.id));
@@ -85,7 +85,7 @@ function groupNew(target: BoardElements, isNew: (id: string) => boolean): Group[
 }
 
 export function createRevealQueue({ render, onBusyChange }: RevealQueueOptions): RevealQueue {
-  let target: BoardElements = [];
+  let target: WhiteboardElements = [];
   /** id -> when its fade started (performance.now()). Absent = not yet revealed. */
   const revealedAt = new Map<string, number>();
   let pending: Group[] = [];
@@ -207,7 +207,7 @@ export function createRevealQueue({ render, onBusyChange }: RevealQueueOptions):
     setTarget(elements) {
       const ids = new Set(elements.map((el) => el.id));
       for (const id of [...revealedAt.keys()]) if (!ids.has(id)) revealedAt.delete(id);
-      // Re-group everything still waiting, so a group follows the latest board.
+      // Re-group everything still waiting, so a group follows the latest Whiteboard.
       target = elements;
       pending = groupNew(target, (id) => !revealedAt.has(id));
       paint();

@@ -5,11 +5,11 @@
  */
 import type { Move } from "@/contract";
 import { stageStore } from "@/stage/stage-store";
-import { board } from "@/whiteboard";
+import { whiteboard } from "@/whiteboard";
 import { createDispatcher, DroppedCall } from "./dispatcher";
 import { jrHandoffMode, jrHandoffMove } from "./jr-handoff";
 
-export { createDispatcher, DroppedCall } from "./dispatcher";
+export { createDispatcher, Declined, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
 
 /** The fixed reply to set_goal and report_answer until the Help Ladder lands. */
@@ -30,24 +30,30 @@ export const dispatch = createDispatcher({
       return mode ? jrHandoffMove(args, mode) : STAND_IN_MOVE;
     },
   },
-  draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
+  draw: { to: "renderer", handle: ({ diagram }) => whiteboard.draw(diagram) },
   mark_gap: {
     to: "renderer",
     handle: ({ target, label }) => {
-      const gapId = board.markGap(target, label);
-      if (!gapId) throw new DroppedCall(`no node or edge "${target}" on the Whiteboard`);
+      const gapId = whiteboard.markGap(target, label);
+      if (!gapId) {
+        // Not an error for the agent: retrying cannot help, so it carries on.
+        throw new DroppedCall(
+          `no node or edge "${target}" on the Whiteboard`,
+          `No node or edge "${target}" on the Whiteboard; Gap not marked. Carry on.`,
+        );
+      }
       return { gap_id: gapId };
     },
   },
   close_gap: {
     to: "renderer",
     handle: ({ gap_id }) => {
-      if (!board.closeGap(gap_id)) throw new DroppedCall(`no Gap "${gap_id}"`);
+      if (!whiteboard.closeGap(gap_id)) throw new DroppedCall(`no Gap "${gap_id}"`);
     },
   },
   show_choices: {
     to: "stage store",
-    handle: (args) => stageStore.showChoices(args),
+    handle: (args) => stageStore.showMultipleChoice(args),
   },
   jr_says: {
     to: "stage store",

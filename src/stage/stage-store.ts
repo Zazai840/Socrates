@@ -18,10 +18,10 @@ export type StageState = {
   /** The latest Thought Bubble from Socrates Jr., or none yet. */
   thoughtBubble: ThoughtBubble | null;
   /** The Multiple Choice currently offered, or none. */
-  choices: ShowChoicesArgs | null;
+  multipleChoice: ShowChoicesArgs | null;
 };
 
-const initialState: StageState = { thoughtBubble: null, choices: null };
+const initialState: StageState = { thoughtBubble: null, multipleChoice: null };
 
 let state = initialState;
 const listeners = new Set<() => void>();
@@ -44,12 +44,12 @@ export const stageStore = {
     playHm();
   },
 
-  showChoices(choices: ShowChoicesArgs) {
-    update({ choices });
+  showMultipleChoice(multipleChoice: ShowChoicesArgs) {
+    update({ multipleChoice });
   },
 
-  clearChoices() {
-    update({ choices: null });
+  clearMultipleChoice() {
+    update({ multipleChoice: null });
   },
 
   reset() {

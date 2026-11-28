@@ -15,7 +15,7 @@
  * because its call was dropped, the later call is logged and skipped too.
  * `note` is a comment.
  */
-import type { Dispatch, ToolReply } from "@/dispatcher";
+import { Declined, type Dispatch, type ToolReply } from "@/dispatcher";
 
 export type FakeSessionEvent = { wait: number; note?: string } & (
   | { student: string }
@@ -74,7 +74,7 @@ export async function playFakeSession(
       continue;
     }
     const reply = await dispatch(event.call, args);
-    if (event.saveReplyAs) replies[event.saveReplyAs] = reply;
+    if (event.saveReplyAs) replies[event.saveReplyAs] = reply instanceof Declined ? undefined : reply;
   }
 
   console.info(`${TAG} ${signal?.aborted ? "stopped" : "finished"}`);

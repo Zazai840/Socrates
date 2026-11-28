@@ -8,8 +8,8 @@
  *                                        silent microphone (Socrates still
  *                                        speaks; the Student types)
  *   voiceBridge.end()
- *   voiceBridge.sendUserMessage(text)    typed Student text or a Choice click;
- *                                        the agent replies
+ *   voiceBridge.sendUserMessage(text)    typed Student text or a Multiple
+ *                                        Choice pick; the agent replies
  *   voiceBridge.sendContextualUpdate(t)  state the agent should know, no reply
  *
  * Observable:
@@ -18,10 +18,12 @@
  *                                        per frame (or use useOutputVolume())
  *   voiceBridge.onAudioTiming(fn)        a chunk of Socrates' speech started
  *                                        playing, with per-character timings
- *   voiceBridge.onUserStoppedTalking(fn) the Student's turn ended: final
+ *   voiceBridge.onStudentStoppedTalking(fn)
+ *                                        the Student's turn ended: final
  *                                        transcript, or a typed line or
- *                                        Choice sent with sendUserMessage;
- *                                        for the sketching indicator
+ *                                        Multiple Choice pick sent with
+ *                                        sendUserMessage; for the sketching
+ *                                        indicator
  *   voiceBridge.onSocratesLine(fn)       Socrates' finished reply text
  *   voiceBridge.onInterruption(fn)       the Student cut Socrates off
  *
@@ -38,7 +40,7 @@ import type {
 } from "@elevenlabs/client";
 import type { SessionError, SessionResponse } from "@/app/api/session/route";
 import { TOOL_NAMES, type ToolName } from "@/contract";
-import { dispatch } from "@/dispatcher";
+import { Declined, dispatch } from "@/dispatcher";
 import { withSilentMicrophone } from "./silent-microphone";
 
 export type VoiceStatus = Status;
@@ -108,7 +110,8 @@ function emitter<T>() {
 }
 
 const audioTiming = emitter<AudioTiming>();
-const userStoppedTalking = emitter<{ transcript: string }>();const interruption = emitter<void>();
+const studentStoppedTalking = emitter<{ transcript: string }>();
+const interruption = emitter<void>();
 const socratesLine = emitter<{ text: string }>();
 
 let conversation: Conversation | null = null;
@@ -119,7 +122,7 @@ let lastInterruptedEventId = -1;
 
 /**
  * Lines sent with sendUserMessage, already announced as "Student stopped
- * talking". If the SDK echoes one back as a user message, that echo is
+ * talking". If the SDK echoes one back as a "user" message, that echo is
  * dropped so the event fires once per turn. Stale entries expire.
  */
 let pendingEchoes: { text: string; sentAt: number }[] = [];
@@ -191,6 +194,8 @@ function toVoiceError(error: unknown): VoiceError {
 function clientTool(name: ToolName) {
   return async (parameters: unknown) => {
     const reply = await dispatch(name, parameters);
+    // Well-formed, but the app could not act on it: a plain note, not an error.
+    if (reply instanceof Declined) return reply.note;
     if (reply === undefined && REPLY_TOOLS.has(name)) {
       // The dispatcher dropped the call (it logged why). Tell the agent so it
       // can correct the arguments instead of waiting on a reply.
@@ -267,7 +272,7 @@ async function connect(micDenied: VoiceError | null): Promise<void> {
       onMessage: ({ role, message }) => {
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
         if (role === "user") {
-          if (!consumeEcho(message)) userStoppedTalking.emit({ transcript: message });
+          if (!consumeEcho(message)) studentStoppedTalking.emit({ transcript: message });
         } else socratesLine.emit({ text: message });
       },
       onInterruption: ({ event_id }) => {
@@ -328,14 +333,14 @@ export const voiceBridge = {
   end,
 
   /**
-   * A user turn the agent replies to. Dropped (returns false) with no session.
+   * A Student turn the agent replies to. Dropped (returns false) with no session.
    * Counts as the Student stopping talking, exactly like a spoken turn.
    */
   sendUserMessage(text: string): boolean {
     if (!conversation) return false;
     conversation.sendUserMessage(text);
     pendingEchoes.push({ text: text.trim(), sentAt: performance.now() });
-    userStoppedTalking.emit({ transcript: text });
+    studentStoppedTalking.emit({ transcript: text });
     return true;
   },
 
@@ -357,7 +362,7 @@ export const voiceBridge = {
   getOutputVolume: (): number => conversation?.getOutputVolume() ?? 0,
 
   onAudioTiming: audioTiming.subscribe,
-  onUserStoppedTalking: userStoppedTalking.subscribe,
+  onStudentStoppedTalking: studentStoppedTalking.subscribe,
   onInterruption: interruption.subscribe,
   onSocratesLine: socratesLine.subscribe,
 };

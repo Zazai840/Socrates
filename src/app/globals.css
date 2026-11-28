@@ -210,19 +210,19 @@ body {
 }
 
 .text-box button:focus-visible,
-.debug-choice:focus-visible {
+.debug-option:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
   outline-offset: 2px;
 }
 
-.debug-choices {
+.debug-multiple-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 8px;
 }
 
-.debug-choice {
+.debug-option {
   padding: 1px 8px;
   border: 1px solid var(--whiteboard-edge);
   border-radius: 6px;
@@ -232,11 +232,11 @@ body {
   cursor: pointer;
 }
 
-.debug-choice:hover:not(:disabled) {
+.debug-option:hover:not(:disabled) {
   border-color: var(--socrates-blue);
 }
 
-.debug-choice:disabled {
+.debug-option:disabled {
   color: var(--muted);
   cursor: default;
 }
