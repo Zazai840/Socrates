@@ -14,7 +14,8 @@
  *   can be zoomed to fit its final size) and then fades in.
  *
  * New elements reveal in groups: a shape with its bound label and its
- * `:caption`, or an arrow with its label. An arrow waits until both shapes
+ * `:caption`, an arrow with its label, or a Gap mark (glyph, label and
+ * leader line). An arrow waits until both shapes
  * it connects have started to appear, and is revealed as soon as they have, so
  * a diagram builds as "A, B, A -> B, C, B -> C".
  *
@@ -51,6 +52,9 @@ export type RevealQueue = {
 
 type Group = { ids: string[]; after: string[] };
 
+/** A piece of a Gap mark (see `to-excalidraw.ts`); group 1 is the whole mark. */
+const GAP_PART = /^(.+:gap:[^:]+):(open|closed|label|leader)$/;
+
 /** Group new elements and note which elements each group waits for. */
 function groupNew(target: BoardElements, isNew: (id: string) => boolean): Group[] {
   const byLeader = new Map<string, Group>();
@@ -65,6 +69,9 @@ function groupNew(target: BoardElements, isNew: (id: string) => boolean): Group[
       const owner = el.id.slice(0, -":caption".length);
       if (ids.has(owner) && isNew(owner)) return owner;
     }
+    // A Gap mark's glyph, label and leader appear together.
+    const gap = GAP_PART.exec(el.id);
+    if (gap) return gap[1];
     return el.id;
   }
 

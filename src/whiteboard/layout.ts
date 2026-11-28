@@ -9,6 +9,8 @@
  * Leftover overlaps are pushed apart, then each arrow takes a straight line,
  * or a curve when a straight one would cross another node or hide its label.
  *
+ * On the board: Diagrams sit in newspaper columns (see `assignColumns`).
+ *
  * Pure geometry: no Excalidraw and no DOM; text is measured by the `measure`
  * function passed in.
  */
@@ -588,15 +590,131 @@ export function shiftDiagram(d: PlacedDiagram, dx: number, dy: number): PlacedDi
   };
 }
 
-/** Vertical space between two stacked Diagrams. */
-export const DIAGRAM_GAP = 96;
+// ---------------------------------------------------------------------------
+// Arranging Diagrams on the board: newspaper columns
 
-/** Stack Diagrams top to bottom in the order given, left edges kept as laid out. */
-export function stackDiagrams(diagrams: PlacedDiagram[]): PlacedDiagram[] {
-  let top = 0;
-  return diagrams.map((d) => {
-    const placed = shiftDiagram(d, 0, top - d.bounds.y);
-    top = placed.bounds.y + placed.bounds.h + DIAGRAM_GAP;
+/** Space between two Diagrams in one column. */
+export const DIAGRAM_GAP = 96;
+/** Space between two columns. */
+export const COLUMN_GAP = 128;
+
+type Size = { w: number; h: number };
+
+/**
+ * A new column opens only when it makes the board show at least 25% larger
+ * (1 / 0.8) than stacking would. More Diagrams usually follow, and a column
+ * opened too early stays short, leaving the space below it empty.
+ */
+const STACK_BIAS = 0.8;
+
+/** Each column's size, for Diagrams in columns `columns[i]` (0, 1, 2, ... in order). */
+function columnSizes(diagrams: PlacedDiagram[], columns: number[]): Size[] {
+  const sizes: Size[] = [];
+  diagrams.forEach((d, i) => {
+    const c = columns[i];
+    const col = sizes[c];
+    sizes[c] = col
+      ? { w: Math.max(col.w, d.bounds.w), h: col.h + DIAGRAM_GAP + d.bounds.h }
+      : { w: d.bounds.w, h: d.bounds.h };
+  });
+  return sizes;
+}
+
+/**
+ * How large the board shows when zoomed to fit a viewport of this aspect
+ * (width / height). Only comparisons between boards mean anything.
+ */
+function fitScale(sizes: Size[], aspect: number): number {
+  const w = sizes.reduce((sum, s) => sum + s.w, 0) + COLUMN_GAP * (sizes.length - 1);
+  const h = Math.max(...sizes.map((s) => s.h));
+  return Math.min(aspect / Math.max(w, 1), 1 / Math.max(h, 1));
+}
+
+/**
+ * Newspaper columns: Diagrams stack down a column, and the next one starts a
+ * new column to the right when that lets the board show clearly larger (see
+ * STACK_BIAS). So the board grows towards the shape of the viewport
+ * (`aspect`, width / height) and stays as large as it can.
+ *
+ * `known` holds the columns of the first Diagrams, chosen earlier; they are
+ * kept, so a Diagram never jumps to another column once shown, and only the
+ * Diagrams after them get a column. With nothing known (a new board, or the
+ * Whiteboard changed shape), all the Diagrams are already there, so they are
+ * packed as well as possible instead. Returns every Diagram's column.
+ */
+export function assignColumns(diagrams: PlacedDiagram[], known: number[], aspect: number): number[] {
+  if (known.length === 0) return bestColumns(diagrams, aspect);
+  const columns = known.slice(0, diagrams.length);
+  for (let i = columns.length; i < diagrams.length; i += 1) {
+    const last = columns[i - 1];
+    const upTo = diagrams.slice(0, i + 1);
+    const stacked = fitScale(columnSizes(upTo, [...columns, last]), aspect);
+    const beside = fitScale(columnSizes(upTo, [...columns, last + 1]), aspect);
+    columns.push(beside * STACK_BIAS > stacked ? last + 1 : last);
+  }
+  return columns;
+}
+
+/**
+ * The columns that let these Diagrams, in order, show largest. Tries each
+ * column height the Diagrams can make (any run of them stacked) as the limit,
+ * filling columns up to it.
+ */
+function bestColumns(diagrams: PlacedDiagram[], aspect: number): number[] {
+  const fill = (limit: number) => {
+    const columns: number[] = [];
+    let column = 0;
+    let height = -DIAGRAM_GAP;
+    for (const d of diagrams) {
+      if (height >= 0 && height + DIAGRAM_GAP + d.bounds.h > limit) {
+        column += 1;
+        height = -DIAGRAM_GAP;
+      }
+      height += DIAGRAM_GAP + d.bounds.h;
+      columns.push(column);
+    }
+    return columns;
+  };
+  let best: number[] = diagrams.map(() => 0);
+  let bestScale = fitScale(columnSizes(diagrams, best), aspect);
+  for (let i = 0; i < diagrams.length; i += 1) {
+    let height = -DIAGRAM_GAP;
+    for (let j = i; j < diagrams.length; j += 1) {
+      height += DIAGRAM_GAP + diagrams[j].bounds.h;
+      const columns = fill(height);
+      const scale = fitScale(columnSizes(diagrams, columns), aspect);
+      if (scale > bestScale) {
+        best = columns;
+        bestScale = scale;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Move each Diagram into its column: columns side by side from the left,
+ * Diagrams top to bottom inside each. A column keeps its Diagrams' left edges
+ * as they were laid out relative to each other.
+ */
+export function placeInColumns(diagrams: PlacedDiagram[], columns: number[]): PlacedDiagram[] {
+  const count = Math.max(-1, ...columns) + 1;
+  const lefts: number[] = [];
+  let left = 0;
+  for (let c = 0; c < count; c += 1) {
+    const inColumn = diagrams.filter((_, i) => columns[i] === c);
+    if (inColumn.length === 0) continue;
+    const minX = Math.min(...inColumn.map((d) => d.bounds.x));
+    const maxX = Math.max(...inColumn.map((d) => d.bounds.x + d.bounds.w));
+    lefts[c] = left - minX;
+    left += maxX - minX + COLUMN_GAP;
+  }
+  const tops: number[] = [];
+  return diagrams.map((d, i) => {
+    const c = columns[i];
+    const top = tops[c] ?? 0;
+    const placed = shiftDiagram(d, lefts[c], top - d.bounds.y);
+    tops[c] = placed.bounds.y + placed.bounds.h + DIAGRAM_GAP;
     return placed;
   });
 }

@@ -3,7 +3,7 @@
  * Whiteboard.
  *
  *   board.ts         the board model: Diagrams by id, the merge rule, `locate`
- *   layout.ts        dagre layout, stable positions, arrow routing, stacking
+ *   layout.ts        dagre layout, stable positions, arrow routing, newspaper columns
  *   gaps.ts          Gap marks placed beside their target, in free space
  *   to-excalidraw.ts the laid-out board as Excalidraw elements
  *   look.ts          colours, strokes, fonts
