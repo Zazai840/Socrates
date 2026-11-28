@@ -17,7 +17,8 @@ const STATUS_LABEL = {
  */
 export function VoiceControls() {
   const { status, isSpeaking, error, textOnly } = useVoice();
-  const live = status === "connected" || status === "connecting";
+  // While ending, the button stays "End session", disabled.
+  const live = status !== "disconnected";
   const label =
     status === "connected" && textOnly
       ? "Connected by text"

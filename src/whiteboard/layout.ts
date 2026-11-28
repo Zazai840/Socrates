@@ -69,7 +69,7 @@ export type PlacedDiagram = {
 };
 
 /** Spacing, in canvas pixels. */
-const GAP = {
+const SPACING = {
   /** Between nodes in one column. */
   node: 48,
   /** Between columns. */
@@ -263,7 +263,7 @@ function dagreCentres(
   labels: Map<string, TextBlock | undefined>,
 ): Map<string, Point> {
   const g = new dagre.graphlib.Graph({ multigraph: true });
-  g.setGraph({ rankdir: "LR", nodesep: GAP.node, ranksep: GAP.rank, edgesep: 24, marginx: 0, marginy: 0 });
+  g.setGraph({ rankdir: "LR", nodesep: SPACING.node, ranksep: SPACING.rank, edgesep: 24, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const node of diagram.nodes) {
     const size = sizes.get(node.id)!;
@@ -330,8 +330,8 @@ function separate(
         const sb = sizes.get(b)!;
         const dx = cb.x - ca.x;
         const dy = cb.y - ca.y;
-        const ox = (sa.w + sb.w) / 2 + GAP.clearX - Math.abs(dx);
-        const oy = (sa.h + sb.h) / 2 + GAP.clearY - Math.abs(dy);
+        const ox = (sa.w + sb.w) / 2 + SPACING.clearX - Math.abs(dx);
+        const oy = (sa.h + sb.h) / 2 + SPACING.clearY - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
         // Move the newer node; when both are equally new, the later one.
         const moveA = isNew(a) && !isNew(b);
@@ -382,7 +382,7 @@ function routeEdges(
     const label = labels.get(edge.id);
     // Arrows keep off other nodes, and off the captions under their own icons.
     const others = [
-      ...nodes.filter((n) => n !== from && n !== to).map((n) => inflate(n.footprint, GAP.clear)),
+      ...nodes.filter((n) => n !== from && n !== to).map((n) => inflate(n.footprint, SPACING.clear)),
       ...[from, to].flatMap((n) => (n.below ? [inflate(n.below.box, 2)] : [])),
     ];
     const a = centerOf(from.shape);
@@ -395,13 +395,13 @@ function routeEdges(
       let points: Point[];
       let mid: Point;
       if (offset === 0) {
-        const start = borderPoint(from.shape, b, GAP.arrowEnd);
-        const end = borderPoint(to.shape, a, GAP.arrowEnd);
+        const start = borderPoint(from.shape, b, SPACING.arrowEnd);
+        const end = borderPoint(to.shape, a, SPACING.arrowEnd);
         points = [start, end];
         mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
       } else {
         mid = { x: (a.x + b.x) / 2 + normal.x * offset, y: (a.y + b.y) / 2 + normal.y * offset };
-        points = [borderPoint(from.shape, mid, GAP.arrowEnd), mid, borderPoint(to.shape, mid, GAP.arrowEnd)];
+        points = [borderPoint(from.shape, mid, SPACING.arrowEnd), mid, borderPoint(to.shape, mid, SPACING.arrowEnd)];
       }
       const box = label && { x: mid.x - label.w / 2, y: mid.y - label.h / 2, w: label.w, h: label.h };
       const candidate: PlacedEdge = { edge, points, label: label && box && { ...label, box } };
@@ -411,7 +411,7 @@ function routeEdges(
       );
       const labelClear =
         !box ||
-        (nodes.every((n) => !rectsOverlap(inflate(n.footprint, GAP.clear), box)) &&
+        (nodes.every((n) => !rectsOverlap(inflate(n.footprint, SPACING.clear), box)) &&
           placedLabels.every((r) => !rectsOverlap(inflate(r, 4), box)));
       if (lineClear && labelClear) {
         if (box) placedLabels.push(box);
@@ -451,29 +451,25 @@ function crossings(edges: PlacedEdge[]): number {
   return count;
 }
 
-/** Where Excalidraw puts an arrow's label: its middle point, or the middle of its middle segment. */
-export function midpointOf(points: Point[]): Point {
-  if (points.length % 2 === 1) return points[(points.length - 1) / 2];
-  const a = points[points.length / 2 - 1];
-  const b = points[points.length / 2];
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
-export function boundsOf(nodes: PlacedNode[], edges: PlacedEdge[], gaps: PlacedGap[] = []): Rect {
-  const rects: Rect[] = [
-    ...nodes.map((n) => n.footprint),
-    ...gaps.map((g) => g.box),
-    ...edges.flatMap((e) => [
-      ...e.points.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })),
-      ...(e.label ? [e.label.box] : []),
-    ]),
-  ];
+/** The smallest rectangle around all of these (a 0 by 0 rectangle at the origin for none). */
+export function unionOf(rects: Rect[]): Rect {
   if (rects.length === 0) return { x: 0, y: 0, w: 0, h: 0 };
   const minX = Math.min(...rects.map((r) => r.x));
   const minY = Math.min(...rects.map((r) => r.y));
   const maxX = Math.max(...rects.map((r) => r.x + r.w));
   const maxY = Math.max(...rects.map((r) => r.y + r.h));
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+export function boundsOf(nodes: PlacedNode[], edges: PlacedEdge[], gaps: PlacedGap[] = []): Rect {
+  return unionOf([
+    ...nodes.map((n) => n.footprint),
+    ...gaps.map((g) => g.box),
+    ...edges.flatMap((e) => [
+      ...e.points.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })),
+      ...(e.label ? [e.label.box] : []),
+    ]),
+  ]);
 }
 
 const copy = (centres: Map<string, Point>) => new Map([...centres].map(([id, p]) => [id, { ...p }]));
@@ -594,9 +590,9 @@ export function shiftDiagram(d: PlacedDiagram, dx: number, dy: number): PlacedDi
 // Arranging Diagrams on the board: newspaper columns
 
 /** Space between two Diagrams in one column. */
-export const DIAGRAM_GAP = 96;
+export const DIAGRAM_SPACING = 96;
 /** Space between two columns. */
-export const COLUMN_GAP = 128;
+export const COLUMN_SPACING = 128;
 
 type Size = { w: number; h: number };
 
@@ -614,7 +610,7 @@ function columnSizes(diagrams: PlacedDiagram[], columns: number[]): Size[] {
     const c = columns[i];
     const col = sizes[c];
     sizes[c] = col
-      ? { w: Math.max(col.w, d.bounds.w), h: col.h + DIAGRAM_GAP + d.bounds.h }
+      ? { w: Math.max(col.w, d.bounds.w), h: col.h + DIAGRAM_SPACING + d.bounds.h }
       : { w: d.bounds.w, h: d.bounds.h };
   });
   return sizes;
@@ -625,7 +621,7 @@ function columnSizes(diagrams: PlacedDiagram[], columns: number[]): Size[] {
  * (width / height). Only comparisons between boards mean anything.
  */
 function fitScale(sizes: Size[], aspect: number): number {
-  const w = sizes.reduce((sum, s) => sum + s.w, 0) + COLUMN_GAP * (sizes.length - 1);
+  const w = sizes.reduce((sum, s) => sum + s.w, 0) + COLUMN_SPACING * (sizes.length - 1);
   const h = Math.max(...sizes.map((s) => s.h));
   return Math.min(aspect / Math.max(w, 1), 1 / Math.max(h, 1));
 }
@@ -664,13 +660,13 @@ function bestColumns(diagrams: PlacedDiagram[], aspect: number): number[] {
   const fill = (limit: number) => {
     const columns: number[] = [];
     let column = 0;
-    let height = -DIAGRAM_GAP;
+    let height = -DIAGRAM_SPACING;
     for (const d of diagrams) {
-      if (height >= 0 && height + DIAGRAM_GAP + d.bounds.h > limit) {
+      if (height >= 0 && height + DIAGRAM_SPACING + d.bounds.h > limit) {
         column += 1;
-        height = -DIAGRAM_GAP;
+        height = -DIAGRAM_SPACING;
       }
-      height += DIAGRAM_GAP + d.bounds.h;
+      height += DIAGRAM_SPACING + d.bounds.h;
       columns.push(column);
     }
     return columns;
@@ -678,9 +674,9 @@ function bestColumns(diagrams: PlacedDiagram[], aspect: number): number[] {
   let best: number[] = diagrams.map(() => 0);
   let bestScale = fitScale(columnSizes(diagrams, best), aspect);
   for (let i = 0; i < diagrams.length; i += 1) {
-    let height = -DIAGRAM_GAP;
+    let height = -DIAGRAM_SPACING;
     for (let j = i; j < diagrams.length; j += 1) {
-      height += DIAGRAM_GAP + diagrams[j].bounds.h;
+      height += DIAGRAM_SPACING + diagrams[j].bounds.h;
       const columns = fill(height);
       const scale = fitScale(columnSizes(diagrams, columns), aspect);
       if (scale > bestScale) {
@@ -707,14 +703,14 @@ export function placeInColumns(diagrams: PlacedDiagram[], columns: number[]): Pl
     const minX = Math.min(...inColumn.map((d) => d.bounds.x));
     const maxX = Math.max(...inColumn.map((d) => d.bounds.x + d.bounds.w));
     lefts[c] = left - minX;
-    left += maxX - minX + COLUMN_GAP;
+    left += maxX - minX + COLUMN_SPACING;
   }
   const tops: number[] = [];
   return diagrams.map((d, i) => {
     const c = columns[i];
     const top = tops[c] ?? 0;
     const placed = shiftDiagram(d, lefts[c], top - d.bounds.y);
-    tops[c] = placed.bounds.y + placed.bounds.h + DIAGRAM_GAP;
+    tops[c] = placed.bounds.y + placed.bounds.h + DIAGRAM_SPACING;
     return placed;
   });
 }

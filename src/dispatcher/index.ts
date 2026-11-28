@@ -7,7 +7,7 @@ import type { Move } from "@/contract";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
 import { createDispatcher, DroppedCall } from "./dispatcher";
-import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
+import { jrHandoffMode, jrHandoffMove } from "./jr-handoff";
 
 export { createDispatcher, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
@@ -24,8 +24,11 @@ export const dispatch = createDispatcher({
   set_goal: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
   report_answer: {
     to: "help ladder (stand-in)",
-    // `?jr-handoff=1` hands off to Socrates Jr. for the silent-turn spike (#10).
-    handle: (args) => (jrHandoffEnabled() ? jrHandoffMove(args) : STAND_IN_MOVE),
+    // `?jr-handoff=1` (or `=a`) hands off to Socrates Jr. for the silent-turn spike (#10).
+    handle: (args) => {
+      const mode = jrHandoffMode();
+      return mode ? jrHandoffMove(args, mode) : STAND_IN_MOVE;
+    },
   },
   draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
   mark_gap: {

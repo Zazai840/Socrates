@@ -114,8 +114,7 @@ function emitter<T>() {
 }
 
 const audioTiming = emitter<AudioTiming>();
-const userStoppedTalking = emitter<{ transcript: string }>();
-const interruption = emitter<void>();
+const userStoppedTalking = emitter<{ transcript: string }>();const interruption = emitter<void>();
 const socratesLine = emitter<{ text: string }>();
 
 let conversation: Conversation | null = null;
@@ -123,6 +122,24 @@ let conversation: Conversation | null = null;
 let sessionToken = 0;
 /** Audio events at or below this id were interrupted; drop their timings. */
 let lastInterruptedEventId = -1;
+
+/**
+ * Lines sent with sendUserMessage, already announced as "Student stopped
+ * talking". If the SDK echoes one back as a user message, that echo is
+ * dropped so the event fires once per turn. Stale entries expire.
+ */
+let pendingEchoes: { text: string; sentAt: number }[] = [];
+const ECHO_WINDOW_MS = 10_000;
+
+/** True (and forgets the line) when `message` is the echo of a line we sent. */
+function consumeEcho(message: string): boolean {
+  const now = performance.now();
+  pendingEchoes = pendingEchoes.filter((e) => now - e.sentAt < ECHO_WINDOW_MS);
+  const index = pendingEchoes.findIndex((e) => e.text === message.trim());
+  if (index < 0) return false;
+  pendingEchoes.splice(index, 1);
+  return true;
+}
 
 async function fetchSession(): Promise<SessionResponse> {
   let res: Response;
@@ -208,6 +225,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
   const token = ++sessionToken;
   update({ status: "connecting", isSpeaking: false, error: notice, textOnly });
   lastInterruptedEventId = -1;
+  pendingEchoes = [];
 
   try {
     const [session, { Conversation }] = await Promise.all([
@@ -255,8 +273,9 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
       onError: (message, context) => console.error(`${TAG} ${message}`, context),
       onMessage: ({ role, message }) => {
         console.info(`${TAG} ${role === "user" ? "Student" : "Socrates"}: ${message}`);
-        if (role === "user") userStoppedTalking.emit({ transcript: message });
-        else socratesLine.emit({ text: message });
+        if (role === "user") {
+          if (!consumeEcho(message)) userStoppedTalking.emit({ transcript: message });
+        } else socratesLine.emit({ text: message });
       },
       onInterruption: ({ event_id }) => {
         lastInterruptedEventId = Math.max(lastInterruptedEventId, event_id);
@@ -292,7 +311,13 @@ async function end(): Promise<void> {
   sessionToken += 1;
   const current = conversation;
   conversation = null;
-  await current?.endSession();
+  pendingEchoes = [];
+  if (current) {
+    // Shown while the SDK closes the socket. The bumped token ignores the
+    // SDK's own status events from here on, so set it directly.
+    update({ status: "disconnecting", isSpeaking: false });
+    await current.endSession();
+  }
   update({ status: "disconnected", isSpeaking: false, error: null });
 }
 
@@ -307,6 +332,7 @@ export const voiceBridge = {
   sendUserMessage(text: string): boolean {
     if (!conversation) return false;
     conversation.sendUserMessage(text);
+    pendingEchoes.push({ text: text.trim(), sentAt: performance.now() });
     userStoppedTalking.emit({ transcript: text });
     return true;
   },

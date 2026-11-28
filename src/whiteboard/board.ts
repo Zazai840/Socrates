@@ -15,22 +15,16 @@
  * Diagrams sit in newspaper columns (see `assignColumns`), chosen for the
  * Whiteboard's shape. A Diagram keeps its column once it has one; the columns
  * are only chosen afresh when the Whiteboard's shape changes a lot.
- *
- * `locate` gives a node's or edge's place on the board after the latest
- * layout.
  */
 import type { Diagram, DiagramEdge, DiagramNode } from "@/contract";
 import { placeGaps, type GapSides, type GapSpec } from "./gaps";
 import {
   assignColumns,
   layoutDiagram,
-  midpointOf,
   placeInColumns,
   type LayoutState,
   type Measure,
   type PlacedDiagram,
-  type PlacedEdge,
-  type PlacedNode,
 } from "./layout";
 
 type Gap = GapSpec & { diagramId: string };
@@ -39,10 +33,6 @@ type Entry = LayoutState & {
   /** Laid out since the last change? */
   placed: PlacedDiagram | null;
 };
-
-export type Location =
-  | { kind: "node"; diagramId: string; node: PlacedNode }
-  | { kind: "edge"; diagramId: string; edge: PlacedEdge; midpoint: { x: number; y: number } };
 
 const TAG = "[whiteboard]";
 
@@ -53,7 +43,6 @@ const TAG = "[whiteboard]";
 const REPACK_ASPECT_CHANGE = 1.15;
 
 let entries = new Map<string, Entry>();
-let laidOut: PlacedDiagram[] = [];
 /** Gaps by id, in the order they were marked. */
 let gaps = new Map<string, Gap>();
 let gapSides: GapSides = new Map();
@@ -62,11 +51,9 @@ let columns: number[] = [];
 let columnsAspect: number | null = null;
 /** Never reset, so a Gap id is never reused within a page load. */
 let gapCount = 0;
-let version = 0;
 const listeners = new Set<() => void>();
 
 function changed() {
-  version += 1;
   for (const listener of listeners) listener();
 }
 
@@ -124,8 +111,7 @@ export const board = {
       columnsAspect = aspect;
     }
     columns = assignColumns(diagrams, columns, aspect);
-    laidOut = placeInColumns(diagrams, columns);
-    return laidOut;
+    return placeInColumns(diagrams, columns);
   },
 
   /**
@@ -166,23 +152,6 @@ export const board = {
     return true;
   },
 
-  /**
-   * Where a node or edge is on the board, after the latest layout. A target
-   * id found in several Diagrams resolves to the most recent Diagram.
-   */
-  locate(target: string): Location | null {
-    for (const d of [...laidOut].reverse()) {
-      const node = d.nodes.find((n) => n.node.id === target);
-      if (node) return { kind: "node", diagramId: d.id, node };
-      const edge = d.edges.find((e) => e.edge.id === target);
-      if (edge) return { kind: "edge", diagramId: d.id, edge, midpoint: midpointOf(edge.points) };
-    }
-    return null;
-  },
-
-  /** Increases on every change. */
-  version: () => version,
-
   subscribe(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -191,7 +160,6 @@ export const board = {
   /** Clear the Whiteboard. */
   reset() {
     entries = new Map();
-    laidOut = [];
     gaps = new Map();
     gapSides = new Map();
     columns = [];

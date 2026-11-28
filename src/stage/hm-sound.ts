@@ -13,9 +13,10 @@ const TAG = "[hm]";
 
 let previous = -1;
 
-/** A random variant index, different from the previous one. */
+/** A random variant index, different from the previous one when there is more than one. */
 function pickVariant(): number {
-  if (previous < 0) {
+  if (previous < 0 || VARIANTS.length < 2) {
+    // First pick, or nothing else to choose from.
     previous = Math.floor(Math.random() * VARIANTS.length);
     return previous;
   }

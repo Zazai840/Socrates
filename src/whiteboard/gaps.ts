@@ -28,6 +28,7 @@ import {
   type PlacedNode,
   type Point,
   type Rect,
+  unionOf,
 } from "./layout";
 
 /** A Gap as the layout needs it. */
@@ -76,7 +77,7 @@ const PASSES: [boolean, boolean][] = [
   [false, true],
 ];
 
-const GLYPH_GAP = 4;
+const GLYPH_SPACING = 4;
 const GLYPH_MIN_WIDTH = 24;
 
 /** The mark's size and inner layout, relative to its top-left corner. */
@@ -84,13 +85,13 @@ function sizeMark(gap: GapSpec, measure: Measure) {
   const glyphW = Math.max(GLYPH_MIN_WIDTH, Math.ceil(measure("?", FONT.gapGlyph)));
   const glyphH = Math.ceil(FONT.gapGlyph * LINE_HEIGHT);
   const label = wrap(gap.label, 150, FONT.gapLabel, measure);
-  const w = glyphW + GLYPH_GAP + label.w;
+  const w = glyphW + GLYPH_SPACING + label.w;
   const h = Math.max(glyphH, label.h);
   return {
     w,
     h,
     glyph: { x: 0, y: (h - glyphH) / 2, w: glyphW, h: glyphH },
-    label: { ...label, box: { x: glyphW + GLYPH_GAP, y: (h - label.h) / 2, w: label.w, h: label.h } },
+    label: { ...label, box: { x: glyphW + GLYPH_SPACING, y: (h - label.h) / 2, w: label.w, h: label.h } },
   };
 }
 
@@ -139,16 +140,7 @@ function arrowPath(points: Point[]): Point[] {
 
 /** The drawn part of a node: its shape, and an icon's caption (not the empty room kept above an icon). */
 function bodyOf(n: PlacedNode): Rect {
-  if (!n.below) return n.shape;
-  const b = n.below.box;
-  const x = Math.min(n.shape.x, b.x);
-  const y = Math.min(n.shape.y, b.y);
-  return {
-    x,
-    y,
-    w: Math.max(n.shape.x + n.shape.w, b.x + b.w) - x,
-    h: Math.max(n.shape.y + n.shape.h, b.y + b.h) - y,
-  };
+  return n.below ? unionOf([n.shape, n.below.box]) : n.shape;
 }
 
 /** The closest pair of points between two rectangles (a point is a 0 by 0 rectangle). */
