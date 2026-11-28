@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
+import { sketching } from "@/pacing/sketching";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
@@ -28,6 +29,7 @@ export function App() {
     playback.current = controller;
     stageStore.reset();
     board.reset();
+    sketching.reset();
     setLastLine(null);
     setPlaying(true);
     try {
@@ -35,10 +37,16 @@ export function App() {
         dispatch,
         speed: speedFromUrl(),
         signal: controller.signal,
-        onLine: setLastLine,
+        onLine: (line) => {
+          setLastLine(line);
+          // Fake lines stand in for speech: the pencil fills the pause after the Student.
+          if (line.who === "student") sketching.studentStoppedTalking();
+          else sketching.socratesStarted();
+        },
       });
     } finally {
       if (playback.current === controller) {
+        sketching.reset();
         playback.current = null;
         setPlaying(false);
       }
