@@ -1,17 +1,17 @@
 /**
- * Fitting the board to the Whiteboard: its aspect ratio (which picks the
- * board's columns) and the zoom that shows the whole board.
+ * Fitting the Diagrams to the Whiteboard: its aspect ratio (which picks the
+ * columns) and the zoom that shows every Diagram.
  *
  * Excalidraw is passed in rather than imported, because it only loads in the
  * browser.
  */
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import type { BoardElements } from "./to-excalidraw";
+import type { WhiteboardElements } from "./to-excalidraw";
 
 /** Excalidraw's `getCommonBounds`: [minX, minY, maxX, maxY] around some elements. */
-export type CommonBounds = (elements: BoardElements) => readonly [number, number, number, number];
+export type CommonBounds = (elements: WhiteboardElements) => readonly [number, number, number, number];
 
-/** How much of the Whiteboard the board may cover, and the closest zoom. */
+/** How much of the Whiteboard the Diagrams may cover, and the closest zoom. */
 const FIT = { viewportZoomFactor: 0.9, maxZoom: 1.25 };
 
 /** How many frames to wait for Excalidraw to take in a new size. */
@@ -36,8 +36,8 @@ export type FitOptions = {
   api: ExcalidrawImperativeAPI;
   /** The element around the Excalidraw canvas. */
   frame: HTMLElement | null;
-  /** The whole board, including elements still waiting to appear. */
-  elements: BoardElements;
+  /** Every element, including elements still waiting to appear. */
+  elements: WhiteboardElements;
   commonBounds: CommonBounds;
   animate: boolean;
   /** False once the Whiteboard is gone; stops a pending fit. */
@@ -45,7 +45,7 @@ export type FitOptions = {
 };
 
 /**
- * Zoom to fit the whole board. After a resize Excalidraw takes in its new
+ * Zoom to fit every Diagram. After a resize Excalidraw takes in its new
  * size a frame or so later, so this waits for that (a few frames at most).
  */
 export function zoomToFit(options: FitOptions, framesLeft = SIZE_WAIT_FRAMES): void {

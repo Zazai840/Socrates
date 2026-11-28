@@ -64,7 +64,7 @@ export const sketching = {
 
 // The live session. Module-level, like the bridge itself.
 if (typeof window !== "undefined") {
-  voiceBridge.onUserStoppedTalking(sketching.studentStoppedTalking);
+  voiceBridge.onStudentStoppedTalking(sketching.studentStoppedTalking);
   voiceBridge.onAudioTiming(sketching.socratesStarted);
   voiceBridge.subscribe(() => {
     const { status, isSpeaking } = voiceBridge.getState();

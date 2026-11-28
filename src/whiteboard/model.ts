@@ -1,7 +1,7 @@
 /**
- * The board model: every Diagram on the Whiteboard, by id, in the order they
+ * The Whiteboard model: every Diagram on the Whiteboard, by id, in the order they
  * first appeared. The dispatcher's `draw` route writes here; the Whiteboard
- * component lays the board out and draws it whenever it changes.
+ * component lays the Diagrams out and draws them whenever they change.
  *
  * Merge rule for a `draw` with a known id: nodes and edges with new ids are
  * added; ones with a known id are replaced by the new description (label,
@@ -46,7 +46,7 @@ let entries = new Map<string, Entry>();
 /** Gaps by id, in the order they were marked. */
 let gaps = new Map<string, Gap>();
 let gapSides: GapSides = new Map();
-/** Each Diagram's column, in board order, and the aspect ratio the columns were first chosen for. */
+/** Each Diagram's column, in Whiteboard order, and the aspect ratio the columns were first chosen for. */
 let columns: number[] = [];
 let columnsAspect: number | null = null;
 /** Never reset, so a Gap id is never reused within a page load. */
@@ -77,8 +77,8 @@ function warnDanglingEdges(diagram: Diagram) {
   }
 }
 
-export const board = {
-  /** Merge one `draw` into the board. */
+export const whiteboard = {
+  /** Merge one `draw` into the Whiteboard. */
   draw(diagram: Diagram) {
     const entry = entries.get(diagram.id);
     const nodes: DiagramNode[] = upsert(entry?.diagram.nodes ?? [], diagram.nodes);
@@ -106,7 +106,7 @@ export const board = {
     const diagrams = [...entries.values()].map((e) =>
       placeGaps(e.placed!, all.filter((g) => g.diagramId === e.diagram.id), measure, gapSides),
     );
-    if (columnsAspect === null || !board.columnsSuit(aspect)) {
+    if (columnsAspect === null || !whiteboard.columnsSuit(aspect)) {
       columns = [];
       columnsAspect = aspect;
     }
