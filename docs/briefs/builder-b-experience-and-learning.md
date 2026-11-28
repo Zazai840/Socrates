@@ -116,4 +116,3 @@ VEED or any video avatar, accounts or saved sessions, progress kept between visi
 
 1. A Retest failed after Reveal: loop Reveal and Retest again, or move on? Recommendation: one more Reveal and Retest, then Teach-back anyway so the demo never stalls.
 2. Show live captions of Socrates' speech for a noisy venue? Recommendation: yes, a single subtitle line under the Whiteboard.
-3. Demo topic: the confirm form's topic choice was left on "How does a circuit light a bulb?", but the notes asked for "How does an LLM work, at a high level?". This brief assumes the LLM topic; if circuits is wanted, only B4 changes.
