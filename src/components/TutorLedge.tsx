@@ -5,23 +5,27 @@ import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 function Egg({ persona }: { persona: Persona }) {
   const glasses = persona === "socrates";
   return (
-    <svg viewBox="0 0 100 102" aria-hidden="true">
+    <svg viewBox="0 -5 100 107" aria-hidden="true">
       <path
         d="M50 3C75 3 96 29 96 57C96 82 77 99 50 99S4 82 4 57C4 29 25 3 50 3Z"
         fill={glasses ? "var(--socrates-blue)" : "var(--jr)"}
-        stroke={glasses ? "none" : "var(--jr-edge)"}
-        strokeWidth="1.5"
       />
-      {glasses && (
-        <g fill="none" stroke="var(--ink)" strokeWidth="3.2">
-          <circle cx="34" cy="54" r="12" />
-          <circle cx="66" cy="54" r="12" />
-          <path d="M46 53Q50 50 54 53" />
-        </g>
+      {!glasses && (
+        <path d="M45 5Q42 0 44 -3Q45 1 50 3Q52 -1 56 -2Q54 1 53 4"
+          fill="#946a30" />
       )}
-      <g fill="var(--ink)">
-        <circle cx={glasses ? 34 : 37} cy="54" r="3.4" />
-        <circle cx={glasses ? 66 : 63} cy="54" r="3.4" />
+      <g transform="translate(59 39) rotate(-15)">
+        {glasses && (
+          <g fill="none" stroke="var(--ink)" strokeWidth="3">
+            <circle cx="-13" r="12" />
+            <circle cx="14" r="11" />
+            <path d="M-1 0Q1 -2 3 0" />
+          </g>
+        )}
+        <g fill={glasses ? "#fff" : "var(--ink)"}>
+          <rect x="-17" y="-8" width="8" height="16" rx="4" transform="rotate(-9 -13 0)" />
+          <rect x="11" y="-8" width="6" height="15" rx="3" transform="rotate(-9 14 0)" />
+        </g>
       </g>
     </svg>
   );
