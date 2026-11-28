@@ -8,12 +8,18 @@
  * kind, colour, emphasis, endpoints, style). Nothing is ever removed. The
  * Diagram's author follows the latest `draw`.
  *
- * Gaps (#12) attach with `locate`, which gives a node's or edge's place on
- * the board after the latest layout.
+ * Gaps: `markGap` attaches a Gap to a node or edge of the most recent
+ * Diagram that has it, and `closeGap` closes it. Gap marks are placed on
+ * every layout, beside their target (see `gaps.ts`).
+ *
+ * `locate` gives a node's or edge's place on the board after the latest
+ * layout.
  */
 import type { Diagram, DiagramEdge, DiagramNode } from "@/contract";
+import { placeGaps, type GapSides, type GapSpec } from "./gaps";
 import {
   layoutDiagram,
+  midpointOf,
   stackDiagrams,
   type LayoutState,
   type Measure,
@@ -21,6 +27,8 @@ import {
   type PlacedEdge,
   type PlacedNode,
 } from "./layout";
+
+type Gap = GapSpec & { diagramId: string };
 
 type Entry = LayoutState & {
   /** Laid out since the last change? */
@@ -35,6 +43,11 @@ const TAG = "[whiteboard]";
 
 let entries = new Map<string, Entry>();
 let laidOut: PlacedDiagram[] = [];
+/** Gaps by id, in the order they were marked. */
+let gaps = new Map<string, Gap>();
+let gapSides: GapSides = new Map();
+/** Never reset, so a Gap id is never reused within a page load. */
+let gapCount = 0;
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -63,14 +76,6 @@ function warnDanglingEdges(diagram: Diagram) {
   }
 }
 
-/** Where Excalidraw puts an arrow's label: its middle point, or the middle of its middle segment. */
-function midpointOf(points: { x: number; y: number }[]) {
-  if (points.length % 2 === 1) return points[(points.length - 1) / 2];
-  const a = points[points.length / 2 - 1];
-  const b = points[points.length / 2];
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
 export const board = {
   /** Merge one `draw` into the board. */
   draw(diagram: Diagram) {
@@ -95,8 +100,41 @@ export const board = {
     for (const entry of entries.values()) {
       if (!entry.placed) entry.placed = layoutDiagram(entry, measure);
     }
-    laidOut = stackDiagrams([...entries.values()].map((e) => e.placed!));
+    const all = [...gaps.values()];
+    laidOut = stackDiagrams(
+      [...entries.values()].map((e) =>
+        placeGaps(e.placed!, all.filter((g) => g.diagramId === e.diagram.id), measure, gapSides),
+      ),
+    );
     return laidOut;
+  },
+
+  /**
+   * Mark a Gap beside a node or edge. The target resolves to the most recent
+   * Diagram that has it, and the Gap stays with that Diagram. Returns the new
+   * Gap's id, or null when no Diagram has the target (the caller logs it).
+   */
+  markGap(target: string, label: string): string | null {
+    const entry = [...entries.values()]
+      .reverse()
+      .find(({ diagram }) => diagram.nodes.some((n) => n.id === target) || diagram.edges.some((e) => e.id === target));
+    if (!entry) return null;
+    gapCount += 1;
+    const id = `gap-${gapCount}`;
+    gaps.set(id, { id, target, label, closed: false, diagramId: entry.diagram.id });
+    changed();
+    return id;
+  },
+
+  /** Turn a Gap's "?" into a tick. Returns false for an unknown Gap id (the caller logs it). */
+  closeGap(id: string): boolean {
+    const gap = gaps.get(id);
+    if (!gap) return false;
+    if (!gap.closed) {
+      gaps.set(id, { ...gap, closed: true });
+      changed();
+    }
+    return true;
   },
 
   /**
@@ -125,6 +163,8 @@ export const board = {
   reset() {
     entries = new Map();
     laidOut = [];
+    gaps = new Map();
+    gapSides = new Map();
     changed();
   },
 };

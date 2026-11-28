@@ -3,7 +3,10 @@
  * skeleton-to-elements helper so every arrow binds to its shapes.
  *
  * Element ids are stable across redraws (`<diagram>:<node>`, `<diagram>:<edge>`,
- * plus `:label` for text inside a shape and `:caption` for an icon's label),
+ * plus `:label` for text inside a shape and `:caption` for an icon's label;
+ * Gap marks are `<diagram>:gap:<gap id>` plus `:open` for the "?", `:closed`
+ * for the tick, `:label` for the label and `:leader` for the line to a
+ * target the mark could not sit right next to),
  * and each element's hand-drawn wobble is seeded from its id, so redrawing the
  * board leaves unchanged elements looking exactly the same. Draw-in pacing
  * (#13) can diff the element lists by id.
@@ -12,11 +15,14 @@
  * browser.
  */
 import type { convertToExcalidrawElements } from "@excalidraw/excalidraw";
-import type { PlacedDiagram, PlacedEdge, PlacedNode } from "./layout";
+import type { PlacedDiagram, PlacedEdge, PlacedGap, PlacedNode } from "./layout";
 import {
   EMPHASIS_STROKE_WIDTH,
   FILL,
   FONT_FAMILY,
+  GAP_CLOSED,
+  GAP_OPEN,
+  GAP_TICK_WIDTH,
   INK,
   STROKE_WIDTH,
   TEXT_COLOR,
@@ -40,6 +46,7 @@ function seedOf(id: string): number {
 
 export const nodeElementId = (diagramId: string, nodeId: string) => `${diagramId}:${nodeId}`;
 export const edgeElementId = (diagramId: string, edgeId: string) => `${diagramId}:${edgeId}`;
+export const gapElementId = (diagramId: string, gapId: string) => `${diagramId}:gap:${gapId}`;
 
 function nodeSkeletons(d: PlacedDiagram, placed: PlacedNode): Skeleton[] {
   const { node, shape, inside, below } = placed;
@@ -117,10 +124,80 @@ function edgeSkeleton(d: PlacedDiagram, placed: PlacedEdge): Skeleton {
   };
 }
 
+/** A Gap mark: a red "?" while open, a hand-drawn green tick once closed, then the label. */
+function gapSkeletons(d: PlacedDiagram, placed: PlacedGap): Skeleton[] {
+  const { gap, glyph, label, leader } = placed;
+  const id = gapElementId(d.id, gap.id);
+  const color = gap.closed ? GAP_CLOSED : GAP_OPEN;
+  const mark: Skeleton = gap.closed
+    ? {
+        type: "line",
+        id: `${id}:closed`,
+        x: glyph.x + glyph.w * 0.12,
+        y: glyph.y + glyph.h * 0.55,
+        points: [
+          [0, 0],
+          [glyph.w * 0.3, glyph.h * 0.25],
+          [glyph.w * 0.78, -glyph.h * 0.35],
+        ] as never,
+        strokeColor: color,
+        strokeWidth: GAP_TICK_WIDTH,
+        roughness: 1,
+        roundness: null,
+        seed: seedOf(`${id}:closed`),
+      }
+    : {
+        type: "text",
+        id: `${id}:open`,
+        x: glyph.x + glyph.w / 2,
+        y: glyph.y,
+        text: "?",
+        fontSize: glyph.h / 1.25,
+        fontFamily: FONT_FAMILY,
+        textAlign: "center",
+        strokeColor: color,
+      };
+  const leaderLine: Skeleton[] = leader
+    ? [
+        {
+          type: "line",
+          id: `${id}:leader`,
+          x: leader[0].x,
+          y: leader[0].y,
+          points: [
+            [0, 0],
+            [leader[1].x - leader[0].x, leader[1].y - leader[0].y],
+          ] as never,
+          strokeColor: color,
+          strokeWidth: 1.5,
+          strokeStyle: "dotted",
+          roughness: 1,
+          roundness: null,
+          seed: seedOf(`${id}:leader`),
+        },
+      ]
+    : [];
+  return [
+    ...leaderLine,
+    mark,
+    {
+      type: "text",
+      id: `${id}:label`,
+      x: label.box.x,
+      y: label.box.y,
+      text: label.text,
+      fontSize: label.fontSize,
+      fontFamily: FONT_FAMILY,
+      strokeColor: color,
+    },
+  ];
+}
+
 export function toSkeletons(diagrams: PlacedDiagram[]): Skeleton[] {
   return diagrams.flatMap((d) => [
     ...d.nodes.flatMap((n) => nodeSkeletons(d, n)),
     ...d.edges.map((e) => edgeSkeleton(d, e)),
+    ...d.gaps.flatMap((g) => gapSkeletons(d, g)),
   ]);
 }
 

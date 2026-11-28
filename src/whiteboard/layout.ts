@@ -43,11 +43,26 @@ export type PlacedEdge = {
   label?: TextBlock & { box: Rect };
 };
 
+/** A Gap mark: the glyph ("?" or tick) with the short label to its right. */
+export type PlacedGap = {
+  gap: { id: string; label: string; closed: boolean };
+  /** The whole mark. */
+  box: Rect;
+  /** Where the "?" or the tick goes. */
+  glyph: Rect;
+  label: TextBlock & { box: Rect };
+  /** A thin line to the target, when the mark had to sit away from it. */
+  leader?: [Point, Point];
+};
+
 export type PlacedDiagram = {
   id: string;
   author: Diagram["author"];
   nodes: PlacedNode[];
   edges: PlacedEdge[];
+  /** Gap marks, placed after the nodes and arrows (see `gaps.ts`). */
+  gaps: PlacedGap[];
+  /** Everything above, Gap marks included. */
   bounds: Rect;
 };
 
@@ -72,7 +87,7 @@ const BOUND_TEXT_PADDING = 5;
 // ---------------------------------------------------------------------------
 // Text
 
-function wrap(text: string, maxWidth: number, fontSize: number, measure: Measure): TextBlock {
+export function wrap(text: string, maxWidth: number, fontSize: number, measure: Measure): TextBlock {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
@@ -161,20 +176,20 @@ function edgeLabel(edge: DiagramEdge, measure: Measure): TextBlock | undefined {
 // ---------------------------------------------------------------------------
 // Geometry helpers
 
-function inflate(r: Rect, by: number): Rect {
+export function inflate(r: Rect, by: number): Rect {
   return { x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by };
 }
 
-function rectsOverlap(a: Rect, b: Rect): boolean {
+export function rectsOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-function centerOf(r: Rect): Point {
+export function centerOf(r: Rect): Point {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 }
 
 /** Does the segment a-b pass through rectangle r? (Liang-Barsky clipping.) */
-function segmentHitsRect(a: Point, b: Point, r: Rect): boolean {
+export function segmentHitsRect(a: Point, b: Point, r: Rect): boolean {
   let t0 = 0;
   let t1 = 1;
   const dx = b.x - a.x;
@@ -408,7 +423,7 @@ function routeEdges(
   return { edges: routed, blocked };
 }
 
-function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
+export function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
   const cross = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
   const d1 = cross(c, d, a);
   const d2 = cross(c, d, b);
@@ -434,9 +449,18 @@ function crossings(edges: PlacedEdge[]): number {
   return count;
 }
 
-function boundsOf(nodes: PlacedNode[], edges: PlacedEdge[]): Rect {
+/** Where Excalidraw puts an arrow's label: its middle point, or the middle of its middle segment. */
+export function midpointOf(points: Point[]): Point {
+  if (points.length % 2 === 1) return points[(points.length - 1) / 2];
+  const a = points[points.length / 2 - 1];
+  const b = points[points.length / 2];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+export function boundsOf(nodes: PlacedNode[], edges: PlacedEdge[], gaps: PlacedGap[] = []): Rect {
   const rects: Rect[] = [
     ...nodes.map((n) => n.footprint),
+    ...gaps.map((g) => g.box),
     ...edges.flatMap((e) => [
       ...e.points.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })),
       ...(e.label ? [e.label.box] : []),
@@ -524,6 +548,7 @@ export function layoutDiagram(state: LayoutState, measure: Measure): PlacedDiagr
     author: diagram.author,
     nodes: best.nodes,
     edges: best.edges,
+    gaps: [],
     bounds: boundsOf(best.nodes, best.edges),
   };
 }
@@ -548,6 +573,16 @@ export function shiftDiagram(d: PlacedDiagram, dx: number, dy: number): PlacedDi
       ...e,
       points: e.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
       label: e.label && { ...e.label, box: shiftRect(e.label.box, dx, dy) },
+    })),
+    gaps: d.gaps.map((g) => ({
+      ...g,
+      box: shiftRect(g.box, dx, dy),
+      glyph: shiftRect(g.glyph, dx, dy),
+      label: { ...g.label, box: shiftRect(g.label.box, dx, dy) },
+      leader: g.leader && [
+        { x: g.leader[0].x + dx, y: g.leader[0].y + dy },
+        { x: g.leader[1].x + dx, y: g.leader[1].y + dy },
+      ],
     })),
     bounds: shiftRect(d.bounds, dx, dy),
   };

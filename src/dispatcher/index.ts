@@ -2,15 +2,14 @@
  * The app's dispatcher, wired to today's handlers. Swap a route here when its
  * real handler lands:
  *   - set_goal, report_answer -> Builder B's Help Ladder (#18)
- *   - mark_gap, close_gap -> the diagram renderer's Gaps (#12)
  */
-import type { MarkGapReply, Move } from "@/contract";
+import type { Move } from "@/contract";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
-import { createDispatcher } from "./dispatcher";
+import { createDispatcher, DroppedCall } from "./dispatcher";
 import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
 
-export { createDispatcher } from "./dispatcher";
+export { createDispatcher, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
 
 /** The fixed reply to set_goal and report_answer until the Help Ladder lands. */
@@ -21,13 +20,6 @@ export const STAND_IN_MOVE: Move = {
     "Stand-in Move: ask the Student what they already know about the current Concept.",
 };
 
-let gapCount = 0;
-
-function newGapId(): MarkGapReply {
-  gapCount += 1;
-  return { gap_id: `gap-${gapCount}` };
-}
-
 export const dispatch = createDispatcher({
   set_goal: { to: "help ladder (stand-in)", handle: () => STAND_IN_MOVE },
   report_answer: {
@@ -36,8 +28,20 @@ export const dispatch = createDispatcher({
     handle: (args) => (jrHandoffEnabled() ? jrHandoffMove(args) : STAND_IN_MOVE),
   },
   draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
-  mark_gap: { to: "renderer (placeholder)", handle: newGapId },
-  close_gap: { to: "renderer (placeholder)", handle: () => {} },
+  mark_gap: {
+    to: "renderer",
+    handle: ({ target, label }) => {
+      const gapId = board.markGap(target, label);
+      if (!gapId) throw new DroppedCall(`no node or edge "${target}" on the Whiteboard`);
+      return { gap_id: gapId };
+    },
+  },
+  close_gap: {
+    to: "renderer",
+    handle: ({ gap_id }) => {
+      if (!board.closeGap(gap_id)) throw new DroppedCall(`no Gap "${gap_id}"`);
+    },
+  },
   show_choices: {
     to: "stage store",
     handle: (args) => stageStore.showChoices(args),

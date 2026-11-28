@@ -18,7 +18,7 @@ Click **Play fake session** to replay the recorded demo session through the disp
 | Path | What |
 |---|---|
 | `src/contract.ts` | The Contract: the seven client tools, `Diagram` and `Move`. The source of truth; change it only by agreement between both builders. |
-| `src/dispatcher/` | The single entry point for every client-tool call. `index.ts` wires each tool to its handler; swap a route there when its real handler lands. Bad calls are logged and dropped, never thrown. |
+| `src/dispatcher/` | The single entry point for every client-tool call. `index.ts` wires each tool to its handler; swap a route there when its real handler lands. Bad calls are logged and dropped, never thrown; a handler drops a call it cannot act on (a Gap on a missing node, an unknown Gap id) by throwing `DroppedCall`. |
 | `src/stage/stage-store.ts` | What the stage shows (Thought Bubble, Choice options). Read it in React with `useStage()`. |
 | `src/fake-session/` | The recorded demo session (`fake-session.json`) and the player that replays it into the dispatcher. The player's header comment describes the event format. |
 | `src/app/api/session/route.ts` | Session route: returns a signed ElevenLabs session URL plus the system prompt and first message. The API key stays on the server. |
@@ -26,7 +26,7 @@ Click **Play fake session** to replay the recorded demo session through the disp
 | `src/voice/student-input.ts` | What the Student sends without speaking: `sendTypedLine(text)` (the text box), `pickChoice(option)` (sends "I pick B: <label>" and clears the choices), and `sendContext(text)`, the contextual update helper for the stage UI: state the agent should know without replying. Each returns `false` when no session is connected. |
 | `src/prompts/` | `system-prompt.md` and `first-message.md`, sent as session overrides. Read on every Start, so an edit changes the next session (placeholder text from #5 until Builder B's wording lands). |
 | `public/sfx/` | The three "hm" sounds played with each Thought Bubble (see the README there). |
-| `src/whiteboard/` | The diagram renderer. `board.ts` keeps every Diagram by id and merges repeat `draw` calls; `layout.ts` places nodes with dagre (left to right, Diagrams stacked top to bottom, existing nodes kept in place where that looks clean) and routes arrows around nodes; `to-excalidraw.ts` turns the board into Excalidraw elements with stable ids; `look.ts` holds the colours (tutor drawings: dashed, Socrates blue). Gaps attach with `board.locate(target)`. |
+| `src/whiteboard/` | The diagram renderer. `board.ts` keeps every Diagram by id and merges repeat `draw` calls; `layout.ts` places nodes with dagre (left to right, Diagrams stacked top to bottom, existing nodes kept in place where that looks clean) and routes arrows around nodes; `gaps.ts` places each Gap mark (red "?" and label, a green tick once closed) beside its node or edge in free space, again on every layout so it follows its target; `to-excalidraw.ts` turns the board into Excalidraw elements with stable ids; `look.ts` holds the colours (tutor drawings: dashed, Socrates blue). `board.locate(target)` gives a node's or edge's place after layout. |
 | `src/components/` | The page: Whiteboard (Excalidraw, redrawn and zoomed to fit on every board change), the live session and fake session buttons, and a debug line. |
 
 ## Live session setup

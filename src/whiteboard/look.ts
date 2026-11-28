@@ -35,6 +35,11 @@ export function strokeFor(author: Diagram["author"]): string {
   return author === "tutor" ? TUTOR_INK : INK;
 }
 
+/** Gap marks: a red "?" while open, a green tick once closed. */
+export const GAP_OPEN = "#e03131";
+export const GAP_CLOSED = "#2f9e44";
+export const GAP_TICK_WIDTH = 3;
+
 export const STROKE_WIDTH = 2;
 export const EMPHASIS_STROKE_WIDTH = 4;
 
@@ -49,4 +54,6 @@ export const FONT = {
   edge: 16,
   iconGlyph: 28,
   iconLabel: 18,
+  gapGlyph: 28,
+  gapLabel: 16,
 } as const;
