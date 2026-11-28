@@ -8,13 +8,17 @@ import { useStage } from "@/stage/stage-store";
  * Thought Bubbles and the Multiple Choice properly.
  */
 export function DebugLine({ lastLine }: { lastLine: Line | null }) {
-  const { thoughtBubble, choices } = useStage();
+  const { ladder, thoughtBubble, choices } = useStage();
   const options = choices?.options
     .map((option) => `${option.id}) ${option.label}`)
     .join(" · ");
 
   return (
     <dl className="debug-line" aria-label="Debug">
+      <div>
+        <dt>Step / Active Persona</dt>
+        <dd>{ladder.step} / {ladder.activePersona}</dd>
+      </div>
       <div>
         <dt>Last line</dt>
         <dd data-testid="debug-last-line">
