@@ -24,6 +24,7 @@ Click **Play fake session** to replay the recorded demo session through the disp
 | `src/app/api/session/route.ts` | Session route: returns a signed ElevenLabs session URL plus the system prompt and first message. The API key stays on the server. |
 | `src/voice/voice-bridge.ts` | Voice bridge over the ElevenLabs browser SDK: start, end, send user message, send contextual update; `useVoice()` for status, speaking and errors; output volume, audio timing, "Student stopped talking" and interruption events. Every client-tool call goes to the dispatcher. |
 | `src/prompts/` | `system-prompt.md` and `first-message.md`, sent as session overrides. Read on every Start, so an edit changes the next session (placeholder text from #5 until Builder B's wording lands). |
+| `public/sfx/` | The three "hm" sounds played with each Thought Bubble (see the README there). |
 | `src/components/` | The page: Whiteboard (Excalidraw), the live session and fake session buttons, and a debug line. |
 
 ## Live session setup
@@ -37,3 +38,18 @@ The ElevenLabs agent needs these dashboard settings, or the session fails or los
 - **Security tab: overrides for "System prompt" and "First message" enabled.** The app sends both from `src/prompts/` on every session; with the overrides off, the connection is refused. If the text box fallback (#14) uses a text-only session, the text-only override must be enabled too.
 - **Client events** on: `audio` (audio timing for draw-in pacing), `user_transcript` (the "Student stopped talking" signal), `interruption`, `agent_response`, plus `agent_chat_response_part` and `agent_response_correction` for live captions.
 - **All seven client tools**, names exactly as in `src/contract.ts`, with "Wait for response" on for `set_goal`, `report_answer` and `mark_gap` only.
+
+## Silent Socrates Jr. spike (5 of 5 live tries)
+
+Checks that when a `report_answer` reply hands off to Socrates Jr., the agent stays silent and speaks only through a `jr_says` Thought Bubble. Needs the live session setup above and the "hm" files in `public/sfx/`.
+
+1. Open `http://localhost:3000/?jr-handoff=1` and the browser console. The flag makes the stand-in Help Ladder answer every `report_answer` with a Socrates Jr. Move whose instruction reads "Respond only with a jr_says call and say nothing". Without the flag, nothing changes.
+2. Click **Start session**, allow the microphone, and let Socrates greet you.
+3. Answer his question with something short and checkable, e.g. "A token is a small piece of a word." (any answer works; the agent only has to judge it and call `report_answer`).
+4. Watch the console, in this order:
+   - `[dispatcher] report_answer -> help ladder (stand-in)` with `active_persona: "jr"` in the reply.
+   - `[dispatcher] jr_says -> stage store` with a short line, then `[hm] playing /sfx/hm-N.mp3`. The Thought Bubble row of the debug line shows the text and you hear an "hm".
+   - No `[voice] Socrates: ...` line and no Socrates audio between the `report_answer` and the `jr_says`.
+5. A try passes only if all three hold. Say another answer to trigger the next try; reload the page between tries if the agent gets confused. Record pass or fail for 5 tries.
+
+If a try fails (Socrates speaks, or no `jr_says` arrives), the fallback (a) wording is already in place, so the next step is fallback (b) from issue #7: a server route that asks Claude for the Thought Bubble text. Note the outcome on issue #10.
