@@ -1,114 +1,130 @@
-/* Placeholder page styles until Builder B's stage UI lands. Colours follow the
-   stage tokens in #16. */
 :root {
   --desk: #ece8df;
   --whiteboard: #fdfcf9;
   --whiteboard-edge: #d9d3c6;
   --ink: #1f2328;
-  --muted: #6b6f76;
+  --muted: #5d625f;
   --socrates-blue: #3b7dd8;
+  --jr: #fbe7a1;
+  --jr-edge: #e3c45c;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--desk);
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #245fac; outline-offset: 4px; }
+button:active { transform: scale(.97); }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-}
-
-.app {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 12px;
+.stage {
   height: 100dvh;
-  padding: 16px 24px;
+  min-height: 460px;
+  padding: clamp(12px, 1.7vw, 32px);
 }
 
-.app-header {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-}
-
-.app-header h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.app-header .topic {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-header button {
-  align-self: center;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--socrates-blue);
-  color: white;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 120ms ease-out;
-}
-
-.app-header button:active {
-  transform: scale(0.97);
-}
-
-.app-header button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
-  outline-offset: 2px;
-}
-
-.app-whiteboard {
-  min-height: 0;
-}
-
-.whiteboard {
+.stage-frame {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--whiteboard-edge);
   border-radius: 12px;
   background: var(--whiteboard);
+  box-shadow: 0 5px 20px #51452b0c;
 }
 
-.debug-line {
+.stage-surface { min-width: 0; min-height: 0; }
+.whiteboard { height: 100%; overflow: hidden; }
+.stage-ledge {
   display: grid;
-  gap: 4px;
-  margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 760px) minmax(120px, 1fr);
+  align-items: end;
+  gap: 24px;
+  padding: 0 clamp(16px, 2vw, 32px) 16px;
 }
 
-.debug-line > div {
+.tutor-ledge {
+  grid-column: 3;
   display: flex;
-  gap: 8px;
-  min-width: 0;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 6px;
+  height: clamp(94px, 11.5vh, 128px);
 }
 
-.debug-line dt {
-  flex: none;
-  width: 128px;
-  color: var(--muted);
+.tutor {
+  width: clamp(66px, 7.5vh, 86px);
+  transform-origin: center bottom;
+  transition: width 560ms var(--ease-in-out), opacity 320ms ease;
 }
 
-.debug-line dd {
+.tutor[data-active="false"] { width: 28px; opacity: .74; }
+.tutor svg { display: block; width: 100%; height: auto; overflow: visible; }
+.start-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 40px 24px 0;
+}
+.start-screen h1 {
+  max-width: 20ch;
   margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font-family: "Bradley Hand", "Segoe Print", cursive;
+  font-size: clamp(44px, 4.7vw, 80px);
+  font-weight: 600;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.start-screen p {
+  max-width: 54ch;
+  margin: 18px 0 28px;
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.start-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #2866b7;
+  color: white;
+  font-size: 18px;
+  font-weight: 650;
+}
+.start-screen small { max-width: 45ch; margin-top: 14px; color: var(--muted); line-height: 1.45; }
+.session-controls { grid-column: 2; width: min(100%, 760px); min-width: 0; justify-self: center; }
+.session-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 0 12px;
+}
+.playback-controls { display: flex; gap: 8px; }
+.playback-controls button, .session-details button {
+  padding: 8px 14px;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+}
+.session-details { border: 1px solid var(--whiteboard-edge); border-radius: 12px; max-width: min(90vw, 48rem); color: var(--ink); }
+.session-details::backdrop { background: #1f232844; }
+.debug-line { display: grid; gap: 12px; margin: 16px 0; }
+.debug-line dt { font-weight: 650; }
+.debug-line dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .tutor { transition: opacity 150ms linear; }
+  button:active { transform: none; }
 }

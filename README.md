@@ -11,7 +11,7 @@ npm run typecheck
 npm run build
 ```
 
-Click **Play fake session** to replay the recorded demo session through the dispatcher; the browser console shows every call and where it was routed. Add `?speed=10` to the URL to play it ten times faster.
+Click **Start talking** to preview the recorded session through the dispatcher; the browser console shows every call and where it was routed. Add `?speed=10` to the URL to play it ten times faster.
 
 ## Where things live
 
@@ -22,4 +22,4 @@ Click **Play fake session** to replay the recorded demo session through the disp
 | `src/help-ladder.ts` | The pure Teaching Loop. Each Goal or reported answer returns the next state and Move. |
 | `src/stage/stage-store.ts` | What the stage shows (Help Ladder progress, Active Persona, Thought Bubble, Choice options). Read it in React with `useStage()`. |
 | `src/fake-session/` | The recorded demo session (`fake-session.json`) and the player that replays it into the dispatcher. The player's header comment describes the event format. |
-| `src/components/` | The page: Whiteboard (Excalidraw), the play button and a debug line. |
+| `src/components/` | The stage, start screen, Whiteboard (Excalidraw), tutor ledge and playback controls. |
