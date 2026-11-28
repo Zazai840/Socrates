@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true,
+    "agent-skills@addy-agent-skills": true
+  }
+}

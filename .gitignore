@@ -1,0 +1,7 @@
+# Lavish review pages (per-session, not source)
+.lavish/
+
+# Local, per-machine Claude settings
+.claude/settings.local.json
+
+.DS_Store
