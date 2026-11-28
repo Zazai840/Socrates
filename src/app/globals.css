@@ -357,3 +357,16 @@ button:active { transform: scale(.97); }
 
 @keyframes frame-flow { to { --frame-angle: 475deg; } }
 @media (prefers-reduced-motion: reduce) { .input-frame:focus-within { animation: none; } }
+
+/* Keep Excalidraw's native Help button beside its menu and zoom at the bottom. */
+.whiteboard .excalidraw .App-menu_bottom:has(.help-icon) {
+  inset-block: 0;
+  align-items: flex-end;
+  padding-block-end: var(--editor-container-padding);
+}
+.whiteboard .excalidraw .layer-ui__wrapper__footer-right:has(.help-icon) {
+  position: absolute;
+  inset-block-start: var(--editor-container-padding);
+  inset-inline-start: calc(var(--editor-container-padding) + var(--lg-button-size) + .5rem);
+  margin: 0;
+}
