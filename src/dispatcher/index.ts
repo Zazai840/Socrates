@@ -1,11 +1,10 @@
-import type { MarkGapReply } from "@/contract";
 import { next, type LadderEvent } from "@/help-ladder";
 import { stageStore } from "@/stage/stage-store";
 import { board } from "@/whiteboard";
-import { createDispatcher } from "./dispatcher";
+import { createDispatcher, DroppedCall } from "./dispatcher";
 import { jrHandoffEnabled, jrHandoffMove } from "./jr-handoff";
 
-export { createDispatcher } from "./dispatcher";
+export { createDispatcher, DroppedCall } from "./dispatcher";
 export type { Dispatch, Route, Routes, ToolReply } from "./dispatcher";
 
 function advance(event: LadderEvent) {
@@ -26,19 +25,24 @@ function advance(event: LadderEvent) {
   return move;
 }
 
-let gapCount = 0;
-
-function newGapId(): MarkGapReply {
-  gapCount += 1;
-  return { gap_id: `gap-${gapCount}` };
-}
-
 export const dispatch = createDispatcher({
   set_goal: { to: "help ladder", handle: (args) => advance({ type: "set_goal", args }) },
   report_answer: { to: "help ladder", handle: (args) => advance({ type: "report_answer", args }) },
   draw: { to: "renderer", handle: ({ diagram }) => board.draw(diagram) },
-  mark_gap: { to: "renderer (placeholder)", handle: newGapId },
-  close_gap: { to: "renderer (placeholder)", handle: () => {} },
+  mark_gap: {
+    to: "renderer",
+    handle: ({ target, label }) => {
+      const gapId = board.markGap(target, label);
+      if (!gapId) throw new DroppedCall(`no node or edge "${target}" on the Whiteboard`);
+      return { gap_id: gapId };
+    },
+  },
+  close_gap: {
+    to: "renderer",
+    handle: ({ gap_id }) => {
+      if (!board.closeGap(gap_id)) throw new DroppedCall(`no Gap "${gap_id}"`);
+    },
+  },
   show_choices: {
     to: "stage store",
     handle: (args) => stageStore.showChoices(args),

@@ -4,7 +4,10 @@ import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { createRevealQueue } from "@/pacing/reveal-queue";
+import { sketching } from "@/pacing/sketching";
 import { board, fontsReady, measureText, toElements, type BoardElements } from "@/whiteboard";
+import { SketchingPencil } from "./SketchingPencil";
 
 // Excalidraw touches `window` on import, so it only loads in the browser.
 const Excalidraw = dynamic(
@@ -17,7 +20,9 @@ const FIT = { viewportZoomFactor: 0.9, maxZoom: 1.25 };
 
 /**
  * The Whiteboard: an Excalidraw canvas the app draws on (the Student does
- * not). Redraws the board model whenever it changes, then zooms to fit.
+ * not). Redraws the board model whenever it changes and zooms to fit the
+ * whole new board; the reveal queue then fades new elements in one at a time.
+ * The sketching pencil sits in the corner.
  */
 export function Whiteboard() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
@@ -27,7 +32,12 @@ export function Whiteboard() {
     if (!api) return;
     let alive = true;
     let queue = Promise.resolve();
+    /** The whole board as it will end up, including elements still waiting to appear. */
     let shown: BoardElements = [];
+    const reveal = createRevealQueue({
+      render: (elements) => api.updateScene({ elements, captureUpdate: "NEVER" }),
+      onBusyChange: sketching.setRevealing,
+    });
 
     function fit(animate: boolean) {
       if (!api || shown.length === 0) return;
@@ -39,7 +49,7 @@ export function Whiteboard() {
       const { convertToExcalidrawElements } = await import("@excalidraw/excalidraw");
       if (!alive || !api) return;
       const elements = toElements(board.layout(measureText), convertToExcalidrawElements);
-      api.updateScene({ elements, captureUpdate: "NEVER" });
+      reveal.setTarget(elements);
       shown = elements;
       fit(true);
     }
@@ -58,6 +68,7 @@ export function Whiteboard() {
       alive = false;
       unsubscribe();
       resize.disconnect();
+      reveal.dispose();
     };
   }, [api]);
 
@@ -79,6 +90,7 @@ export function Whiteboard() {
           },
         }}
       />
+      <SketchingPencil />
     </div>
   );
 }

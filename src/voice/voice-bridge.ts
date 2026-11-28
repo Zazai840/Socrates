@@ -16,9 +16,12 @@
  *                                        per frame (or use useOutputVolume())
  *   voiceBridge.onAudioTiming(fn)        a chunk of Socrates' speech started
  *                                        playing, with per-character timings
- *   voiceBridge.onUserStoppedTalking(fn) the Student's turn ended (final
- *                                        transcript), for the sketching
- *                                        indicator
+ *   voiceBridge.onUserStoppedTalking(fn) the Student's turn ended: final
+ *                                        transcript, or a typed line or
+ *                                        Choice sent with sendUserMessage;
+ *                                        for the sketching indicator
+ *   voiceBridge.onSocratesLine(fn)       Socrates' finished reply text (the
+ *                                        only reply signal when text-only)
  *   voiceBridge.onInterruption(fn)       the Student cut Socrates off
  *
  * Every client-tool call goes to the dispatcher; reply tools send its answer
@@ -118,6 +121,7 @@ function emitter<T>() {
 const audioTiming = emitter<AudioTiming>();
 const userStoppedTalking = emitter<{ transcript: string }>();
 const interruption = emitter<void>();
+const socratesLine = emitter<{ text: string }>();
 
 let conversation: Conversation | null = null;
 /** Increases on every start and end, so an end during connecting wins. */
@@ -278,6 +282,7 @@ async function connect(options: StartOptions, notice: VoiceError | null): Promis
           replyId = response_id;
           replyEventId = event_id;
           update({ replyText: message, replyStreaming: false });
+          socratesLine.emit({ text: message });
         }
       },
       onInterruption: ({ event_id }) => {
@@ -328,10 +333,14 @@ export const voiceBridge = {
   start,
   end,
 
-  /** A user turn the agent replies to. Dropped (returns false) with no session. */
+  /**
+   * A user turn the agent replies to. Dropped (returns false) with no session.
+   * Counts as the Student stopping talking, exactly like a spoken turn.
+   */
   sendUserMessage(text: string): boolean {
     if (!conversation) return false;
     conversation.sendUserMessage(text);
+    userStoppedTalking.emit({ transcript: text });
     return true;
   },
 
@@ -355,6 +364,7 @@ export const voiceBridge = {
   onAudioTiming: audioTiming.subscribe,
   onUserStoppedTalking: userStoppedTalking.subscribe,
   onInterruption: interruption.subscribe,
+  onSocratesLine: socratesLine.subscribe,
 };
 
 export function useVoice(): VoiceState {

@@ -19,7 +19,7 @@ export const measureText: Measure = (text, fontSize) => {
 export async function fontsReady(): Promise<void> {
   try {
     await Promise.all(
-      [FONT.node, FONT.edge, FONT.iconLabel].map((size) =>
+      [FONT.node, FONT.edge, FONT.iconLabel, FONT.gapGlyph, FONT.gapLabel].map((size) =>
         document.fonts.load(`${size}px Excalifont`, "Aa"),
       ),
     );

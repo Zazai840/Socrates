@@ -5,7 +5,9 @@
  * Each tool has one route: a label naming where the call goes (shown in the
  * console) and a handler. Arguments are checked loosely first. A bad call, an
  * unknown tool or a handler error is logged and dropped: `dispatch` never
- * throws, and resolves to `undefined` for a dropped call.
+ * throws, and resolves to `undefined` for a dropped call. A handler drops a
+ * call it cannot act on (say, a Gap on a node that is not there) by throwing
+ * `DroppedCall`; that is logged as a warning, like a bad call.
  */
 import type { ToolArgs, ToolName, ToolReplies } from "@/contract";
 import { isToolName, parseArgs } from "./validate";
@@ -26,6 +28,9 @@ export type Dispatch = (
 ) => Promise<ToolReply | undefined>;
 
 const TAG = "[dispatcher]";
+
+/** Thrown by a handler to drop a well-formed call it cannot act on. The message says why. */
+export class DroppedCall extends Error {}
 
 export function createDispatcher(routes: Routes): Dispatch {
   return async function dispatch(name, args) {
@@ -54,6 +59,10 @@ async function route<K extends ToolName>(
     console.info(`${TAG} ${name} -> ${to}`, parsed.args, ...shownReply);
     return reply;
   } catch (error) {
+    if (error instanceof DroppedCall) {
+      console.warn(`${TAG} dropped ${name}: ${error.message}`, parsed.args);
+      return undefined;
+    }
     console.error(`${TAG} ${name} -> ${to} failed; call dropped`, error);
     return undefined;
   }

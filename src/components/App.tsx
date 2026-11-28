@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
+import { sketching } from "@/pacing/sketching";
 import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { board } from "@/whiteboard";
@@ -37,6 +38,7 @@ export function App() {
     if (playback.current || voiceBridge.getState().status !== "disconnected") return;
     stageStore.reset();
     board.reset();
+    sketching.reset();
     setDemo(false);
     setLastLine(null);
     void voiceBridge.start();
@@ -48,6 +50,7 @@ export function App() {
     playback.current = controller;
     stageStore.reset();
     board.reset();
+    sketching.reset();
     setLastLine(null);
     setDemo(true);
     setPlaying(true);
@@ -56,10 +59,16 @@ export function App() {
         dispatch,
         speed: speedFromUrl(),
         signal: controller.signal,
-        onLine: setLastLine,
+        onLine: (line) => {
+          setLastLine(line);
+          // Fake lines stand in for speech: the pencil fills the pause after the Student.
+          if (line.who === "student") sketching.studentStoppedTalking();
+          else sketching.socratesStarted();
+        },
       });
     } finally {
       if (playback.current === controller) {
+        sketching.reset();
         playback.current = null;
         setPlaying(false);
       }

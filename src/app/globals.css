@@ -38,7 +38,7 @@ button:active { transform: scale(.97); }
 }
 
 .stage-surface { min-width: 0; min-height: 0; }
-.whiteboard { height: 100%; overflow: hidden; }
+.whiteboard { position: relative; height: 100%; overflow: hidden; }
 .stage-ledge {
   display: grid;
   grid-template-columns: 1fr minmax(0, min(50%, 760px)) 1fr;
