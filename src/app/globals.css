@@ -1,0 +1,114 @@
+/* Placeholder page styles until Builder B's stage UI lands. Colours follow the
+   stage tokens in #16. */
+:root {
+  --desk: #ece8df;
+  --whiteboard: #fdfcf9;
+  --whiteboard-edge: #d9d3c6;
+  --ink: #1f2328;
+  --muted: #6b6f76;
+  --socrates-blue: #3b7dd8;
+  font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--desk);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  height: 100dvh;
+  padding: 16px 24px;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-header .topic {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-header button {
+  align-self: center;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--socrates-blue);
+  color: white;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.app-header button:active {
+  transform: scale(0.97);
+}
+
+.app-header button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--socrates-blue) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.app-whiteboard {
+  min-height: 0;
+}
+
+.whiteboard {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--whiteboard-edge);
+  border-radius: 12px;
+  background: var(--whiteboard);
+}
+
+.debug-line {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.debug-line > div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.debug-line dt {
+  flex: none;
+  width: 128px;
+  color: var(--muted);
+}
+
+.debug-line dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
