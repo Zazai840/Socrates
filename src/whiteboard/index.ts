@@ -1,5 +1,5 @@
 /**
- * The diagram renderer: `draw` calls become hand-drawn diagrams on the
+ * The diagram renderer: `draw` calls become diagrams on the
  * Whiteboard.
  *
  *   board.ts         the board model: Diagrams by id, the merge rule, `locate`

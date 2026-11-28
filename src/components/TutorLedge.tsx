@@ -33,7 +33,7 @@ function Egg({ persona }: { persona: Persona }) {
   );
 }
 
-export function TutorLedge({ active, recordedSpeech, demo }: { active: Persona; recordedSpeech: boolean; demo: boolean }) {
+export function TutorLedge({ active, recordedSpeech, demo, speech, streaming }: { speech: string; streaming: boolean; active: Persona; recordedSpeech: boolean; demo: boolean }) {
   const { isSpeaking, status } = useVoice();
   const { thoughtBubble, choices } = useStage();
   const bob = useRef<HTMLDivElement>(null);
@@ -57,10 +57,14 @@ export function TutorLedge({ active, recordedSpeech, demo }: { active: Persona; 
 
   return (
     <aside className="tutor-ledge" aria-label="Tutors">
-      <div className="choice-region" aria-live="polite" aria-relevant="additions text">
-        {choices && (demo || status === "connected") && (
+      <div className="dialogue" data-speaker={active} aria-live="polite" aria-relevant="additions text">
+        {active === "jr" && thoughtBubble ? (
+          <div className="speech-bubble junior-bubble" aria-atomic="true">
+            {thoughtBubble.text}
+          </div>
+        ) : choices && (demo || status === "connected") ? (
           <section className="choice-group" aria-labelledby="choice-question">
-            <h2 className="choice-question" id="choice-question">{choices.question}</h2>
+            <h2 className="speech-bubble choice-question" id="choice-question">{choices.question}</h2>
             <div className="choice-panel">
               {choices.options.map((option) => (
                 <button type="button" key={option.id} onClick={() => {
@@ -73,29 +77,27 @@ export function TutorLedge({ active, recordedSpeech, demo }: { active: Persona; 
               ))}
             </div>
           </section>
-        )}
+        ) : active === "socrates" && speech ? (
+          <div className="speech-bubble" aria-atomic="true" aria-busy={streaming}>
+            {speech}
+          </div>
+        ) : null}
       </div>
-      <div className="thought-region" role="status" aria-live="polite" aria-atomic="true">
-        {thoughtBubble && (
-          <p className="thought-note" key={thoughtBubble.id}>
-            <span>Socrates Jr.</span>
-            {thoughtBubble.text}
-          </p>
-        )}
-      </div>
-      <div className="tutor" data-active={active === "socrates"} role="img"
-        aria-label={active === "socrates" ? "Socrates, active tutor" : "Socrates"}>
-        <div className="tutor-drift">
-          <div className="tutor-bob" ref={bob} data-recorded-speech={active === "socrates" && recordedSpeech}>
-            <Egg persona="socrates" />
+      <div className="tutor-pair" data-speaker={active}>
+        <div className="tutor" data-active={active === "socrates"} role="img"
+          aria-label={active === "socrates" ? "Socrates, active tutor" : "Socrates"}>
+          <div className="tutor-drift">
+            <div className="tutor-bob" ref={bob} data-recorded-speech={active === "socrates" && recordedSpeech}>
+              <Egg persona="socrates" />
+            </div>
           </div>
         </div>
-      </div>
-      <div className="tutor tutor-jr" data-active={active === "jr"} role="img"
-        aria-label={active === "jr" ? "Socrates Jr., active tutor" : "Socrates Jr."}>
-        <div className="tutor-drift">
-          <div key={thoughtBubble?.id ?? "quiet"} className={thoughtBubble ? "jr-hop" : undefined}>
-            <Egg persona="jr" />
+        <div className="tutor tutor-jr" data-active={active === "jr"} role="img"
+          aria-label={active === "jr" ? "Socrates Jr., active tutor" : "Socrates Jr."}>
+          <div className="tutor-drift">
+            <div key={thoughtBubble?.id ?? "quiet"} className={thoughtBubble ? "jr-hop" : undefined}>
+              <Egg persona="jr" />
+            </div>
           </div>
         </div>
       </div>

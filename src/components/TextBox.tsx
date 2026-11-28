@@ -20,16 +20,18 @@ export function TextBox() {
 
   return (
     <form className="text-box" onSubmit={submit}>
-      <input
-        type="text"
-        aria-label="Type to Socrates"
-        data-testid="text-box"
-        placeholder="Type instead of talking..."
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        disabled={!connected}
-        autoComplete="off"
-      />
+      <div className="input-frame">
+        <input
+          type="text"
+          aria-label="Type to Socrates"
+          data-testid="text-box"
+          placeholder="Type instead of talking..."
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          disabled={!connected}
+          autoComplete="off"
+        />
+      </div>
       <button type="submit" disabled={!connected || !text.trim()}>
         Send
       </button>

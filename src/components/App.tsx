@@ -88,7 +88,8 @@ export function App() {
 
   const teachBack = ladder.step === "teach_back";
   const caption = demo ? lastLine?.text : (!textOnly && spokenChunk) || replyText;
-  const speaker = demo && lastLine?.who === "student" ? "Student" : "Socrates";
+  const studentLine = demo && lastLine?.who === "student";
+  const socratesLine = studentLine || teachBack ? "" : caption;
 
   return (
     <main className="stage" aria-label="Socratic Whiteboard Tutor">
@@ -101,12 +102,8 @@ export function App() {
             {error && !demo && <p role="alert" className="voice-error" data-testid="voice-error">{error.message}</p>}
             {(live || demo) && (
               <>
-                <p className="session-caption" data-text-only={!demo && textOnly} role="status" aria-live="polite" aria-atomic="true"
-                  aria-busy={!demo && !teachBack && !spokenChunk && replyStreaming}>
-                  {teachBack ? "Socrates is listening while you teach Socrates Jr." : caption && (
-                    <><strong>{speaker}:</strong> {caption}</>
-                  )}
-                </p>
+                {studentLine && <p className="session-caption"><strong>Student</strong> {caption}</p>}
+                {teachBack && <p className="session-caption">Socrates is listening while you teach Socrates Jr.</p>}
                 <VoiceControls endReplay={demo ? endReplay : undefined} />
               </>
             )}
@@ -116,7 +113,7 @@ export function App() {
               {(live || demo) && <button type="button" onClick={() => debug.current?.showModal()}>Session details</button>}
             </div>
           </div>
-          <TutorLedge demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
+          <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </footer>
       </section>
       <dialog className="session-details" ref={debug}>
