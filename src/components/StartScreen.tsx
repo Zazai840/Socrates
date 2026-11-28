@@ -10,7 +10,7 @@ export function StartScreen({ onStart }: { onStart: () => void }) {
         </svg>
         Start talking
       </button>
-      <small id="start-note">Uses your microphone.</small>
+      <small id="start-note">Uses your microphone. You can type instead at any time.</small>
     </section>
   );
 }

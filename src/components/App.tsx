@@ -7,6 +7,7 @@ import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { DebugLine } from "./DebugLine";
 import { StartScreen } from "./StartScreen";
+import { TextBox } from "./TextBox";
 import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
 import { Whiteboard } from "./Whiteboard";
@@ -81,6 +82,7 @@ export function App() {
                 {lastLine.who === "socrates" ? "Socrates" : "Student"}: {lastLine.text}
               </p>
             )}
+            {live && <TextBox />}
             <div className="playback-controls">
               {live ? (
                 <VoiceControls />

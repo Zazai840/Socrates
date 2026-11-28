@@ -10,8 +10,10 @@ const statusLabels = {
 } as const;
 
 export function VoiceControls() {
-  const { status, isSpeaking } = useVoice();
-  const label = status === "connected" && isSpeaking ? "Socrates is speaking" : statusLabels[status];
+  const { status, isSpeaking, textOnly } = useVoice();
+  let label: string = statusLabels[status];
+  if (status === "connected" && textOnly) label = "Typing";
+  else if (isSpeaking) label = "Socrates is speaking";
 
   return (
     <>

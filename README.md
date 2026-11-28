@@ -25,18 +25,19 @@ Click **Start talking** for live voice. Click **Play fake session** to preview t
 | `src/components/` | The stage, start screen, Whiteboard (Excalidraw), tutor ledge and playback controls. |
 | `src/app/api/session/route.ts` | Session route: returns a signed ElevenLabs session URL plus the system prompt and first message. The API key stays on the server. |
 | `src/voice/voice-bridge.ts` | Voice bridge over the ElevenLabs browser SDK: start, end, send user message, send contextual update; `useVoice()` for status, speaking and errors; output volume, audio timing, "Student stopped talking" and interruption events. Every client-tool call goes to the dispatcher. |
+| `src/voice/student-input.ts` | What the Student sends without speaking: `sendTypedLine(text)` (the text box), `pickChoice(option)` (sends "I pick B: <label>" and clears the choices), and `sendContext(text)`, the contextual update helper for the stage UI: state the agent should know without replying. Each returns `false` when no session is connected. |
 | `src/teaching/words.json` | Teaching words for each Move and the live session overrides. The session route reads the latest wording on every Start. |
 | `public/sfx/` | The three "hm" sounds played with each Thought Bubble (see the README there). |
 
 ## Live session setup
 
 1. Copy `.env.local.example` to `.env.local` (gitignored) and fill in `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` (from #5, delivered privately). Restart the server.
-2. Click **Start talking** and allow the microphone. Without the variables, the page shows what is missing instead.
+2. Click **Start talking** and allow the microphone. Without the variables, the page shows what is missing instead. If microphone access is denied, the session reconnects in text-only mode.
 
 The ElevenLabs agent needs these dashboard settings, or the session fails or loses features:
 
 - **Security tab: authentication on**, no allowlist (the app connects with a signed URL).
-- **Security tab: overrides for "System prompt" and "First message" enabled.** The app sends both from `src/teaching/words.json` on every session; with the overrides off, the connection is refused. If the text box fallback (#14) uses a text-only session, the text-only override must be enabled too.
+- **Security tab: overrides for "System prompt" and "First message" enabled.** The app sends both from `src/teaching/words.json` on every session; with the overrides off, the connection is refused. Enable the text-only override for the microphone fallback.
 - **Client events** on: `audio` (audio timing for draw-in pacing), `user_transcript` (the "Student stopped talking" signal), `interruption`, `agent_response`, plus `agent_chat_response_part` and `agent_response_correction` for live captions.
 - **All seven client tools**, names exactly as in `src/contract.ts`, with "Wait for response" on for `set_goal`, `report_answer` and `mark_gap` only.
 

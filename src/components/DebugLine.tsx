@@ -2,16 +2,17 @@
 
 import { SPEAKER, type Line } from "@/fake-session";
 import { useStage } from "@/stage/stage-store";
+import { pickChoice } from "@/voice/student-input";
+import { useVoice } from "@/voice/voice-bridge";
 
 /**
  * A plain debug readout of the stage store, until Builder B's stage UI shows
- * Thought Bubbles and the Multiple Choice properly.
+ * Thought Bubbles and the Multiple Choice properly. The Choice options are
+ * clickable in a live session and send "I pick B: <label>".
  */
 export function DebugLine({ lastLine }: { lastLine: Line | null }) {
   const { ladder, thoughtBubble, choices } = useStage();
-  const options = choices?.options
-    .map((option) => `${option.id}) ${option.label}`)
-    .join(" · ");
+  const connected = useVoice().status === "connected";
 
   return (
     <dl className="debug-line" aria-label="Debug">
@@ -31,8 +32,26 @@ export function DebugLine({ lastLine }: { lastLine: Line | null }) {
       </div>
       <div>
         <dt>Multiple Choice</dt>
-        <dd data-testid="debug-choices">
-          {choices ? `${choices.question} → ${options}` : "-"}
+        <dd className="debug-choices" data-testid="debug-choices">
+          {choices ? (
+            <>
+              <span>{choices.question} →</span>
+              {choices.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className="debug-choice"
+                  disabled={!connected}
+                  title={connected ? undefined : "Start a session to answer"}
+                  onClick={() => pickChoice(option)}
+                >
+                  {option.id}) {option.label}
+                </button>
+              ))}
+            </>
+          ) : (
+            "-"
+          )}
         </dd>
       </div>
     </dl>
