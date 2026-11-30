@@ -68,6 +68,8 @@ export type VoiceState = {
   replyStreaming: boolean;
   /** Socrates' audio is playing. */
   isSpeaking: boolean;
+  /** The Student muted their microphone: Socrates hears nothing until unmuted. Typing still works. */
+  micMuted: boolean;
   /** The last thing that went wrong, cleared on the next start. */
   error: VoiceError | null;
 };
@@ -97,6 +99,7 @@ const initialState: VoiceState = {
   spokenChunk: "",
   replyStreaming: false,
   isSpeaking: false,
+  micMuted: false,
   error: null,
 };
 
@@ -392,6 +395,14 @@ export const voiceBridge = {
     conversation.sendUserMessage(text);
     pendingEchoes.push({ text: text.trim(), sentAt: performance.now() });
     studentStoppedTalking.emit({ transcript: text });
+    return true;
+  },
+
+  /** Stop (or resume) sending the microphone to the agent. Dropped (returns false) with no session. */
+  setMicMuted(muted: boolean): boolean {
+    if (!conversation) return false;
+    conversation.setMicMuted(muted);
+    update({ micMuted: muted });
     return true;
   },
 

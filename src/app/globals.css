@@ -200,6 +200,11 @@ button:active { transform: scale(.97); }
   border: 1px solid var(--muted);
 }
 .mic-status[data-on="true"]::before { background: #218048; border-color: #218048; }
+.mic-status[data-on="false"][data-muted]::before { background: #c4372c; border-color: #c4372c; }
+.mute-button[aria-pressed="true"] { border-color: #c4372c; color: #c4372c; }
+/* Fixed widths so toggling Mute never shifts the text box. */
+.mute-button { min-width: 92px; }
+.mic-status:has(+ .mute-button) { min-width: 88px; }
 .typing-bar + .playback-controls { margin-top: 8px; }
 .end-button {
   min-height: 42px;
