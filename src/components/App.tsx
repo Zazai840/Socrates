@@ -8,6 +8,7 @@ import { stageStore, useStage } from "@/stage/stage-store";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
+import { GoalPlan } from "./GoalPlan";
 import { StartScreen } from "./StartScreen";
 import { TutorLedge } from "./TutorLedge";
 import { VoiceControls } from "./VoiceControls";
@@ -32,6 +33,16 @@ export function App() {
   useEffect(() => () => {
     playback.current?.abort();
     if (voiceBridge.getState().status !== "disconnected") void voiceBridge.end();
+  }, []);
+
+  // Live lines feed the Goal card while Socrates probes for the Goal.
+  useEffect(() => {
+    const offStudent = voiceBridge.onStudentStoppedTalking(({ transcript }) => stageStore.noteGoalTalk("student", transcript));
+    const offSocrates = voiceBridge.onSocratesLine(({ text }) => stageStore.noteGoalTalk("socrates", text));
+    return () => {
+      offStudent();
+      offSocrates();
+    };
   }, []);
 
   function startLive() {
@@ -61,6 +72,7 @@ export function App() {
         signal: controller.signal,
         onLine: (line) => {
           setLastLine(line);
+          stageStore.noteGoalTalk(line.who, line.text);
           // Fake lines stand in for speech: the pencil fills the pause after the Student.
           if (line.who === "student") sketching.studentStoppedTalking();
           else sketching.socratesStarted();
@@ -96,6 +108,7 @@ export function App() {
       <section className="stage-frame" aria-label="Whiteboard stage">
         <div className="stage-surface">
           {live || demo ? <Whiteboard /> : <StartScreen onStart={startLive} />}
+          {(live || demo) && <GoalPlan />}
           <TutorLedge speech={socratesLine ?? ""} streaming={!demo && replyStreaming && !spokenChunk} demo={demo} active={ladder.activePersona} recordedSpeech={playing && lastLine?.who === "socrates"} />
         </div>
         <footer className="stage-ledge">
