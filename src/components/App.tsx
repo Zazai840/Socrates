@@ -5,6 +5,8 @@ import { dispatch } from "@/dispatcher";
 import { fakeSession, playFakeSession, type Line } from "@/fake-session";
 import { sketching } from "@/pacing/sketching";
 import { stageStore, useStage } from "@/stage/stage-store";
+import { goalNotesContext } from "@/stage/goal-notes";
+import { sendContext } from "@/voice/student-input";
 import { useVoice, voiceBridge } from "@/voice/voice-bridge";
 import { whiteboard } from "@/whiteboard";
 import { DebugLine } from "./DebugLine";
@@ -35,9 +37,17 @@ export function App() {
     if (voiceBridge.getState().status !== "disconnected") void voiceBridge.end();
   }, []);
 
-  // Live lines feed the Goal card while Socrates probes for the Goal.
+  // Live lines feed the Goal card while Socrates probes for the Goal, and
+  // Socrates hears what is already known so he asks only about what is missing.
   useEffect(() => {
-    const offStudent = voiceBridge.onStudentStoppedTalking(({ transcript }) => stageStore.noteGoalTalk("student", transcript));
+    const offStudent = voiceBridge.onStudentStoppedTalking(({ transcript }) => {
+      const before = stageStore.getState().goalNotes;
+      stageStore.noteGoalTalk("student", transcript);
+      const { goalNotes, ladder } = stageStore.getState();
+      const changed = JSON.stringify(goalNotes) !== JSON.stringify(before);
+      const note = ladder.step === "goal" && changed && goalNotesContext(goalNotes);
+      if (note) sendContext(note);
+    });
     const offSocrates = voiceBridge.onSocratesLine(({ text }) => stageStore.noteGoalTalk("socrates", text));
     return () => {
       offStudent();
