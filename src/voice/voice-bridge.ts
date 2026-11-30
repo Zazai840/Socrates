@@ -78,6 +78,8 @@ export type AudioTiming = {
   startedAt: number;
   /** The characters spoken in this chunk with start times and durations (ms, relative to startedAt). */
   alignment: AudioAlignmentEvent;
+  /** The agent event this chunk belongs to; chunks of one reply share it. */
+  eventId: number;
 };
 
 /** Tools whose reply the agent waits for. */
@@ -325,7 +327,7 @@ async function connect(micDenied: VoiceError | null): Promise<void> {
         if (!isActive() || event_id <= lastInterruptedEventId) return;
         spokenEventId = event_id;
         update({ spokenChunk: alignment.chars.join("") });
-        audioTiming.emit({ startedAt: performance.now(), alignment });
+        audioTiming.emit({ startedAt: performance.now(), alignment, eventId: event_id });
       },
     });
     let started: Conversation;
